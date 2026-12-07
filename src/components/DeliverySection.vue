@@ -276,11 +276,12 @@ onBeforeUnmount(() => {
    * is no hard seam and no band of empty colour above the opener.
    */
   margin-top: var(--space-4);
-  padding-block: calc(var(--space-4) + 2rem) var(--space-5);
+  padding-block: calc(var(--space-4) + 2rem) calc(var(--space-5) + 2rem);
   color: var(--ink);
   color-scheme: dark;
   background:
     linear-gradient(180deg, var(--bg) 0, rgb(15 58 54 / 0) 7rem),
+    linear-gradient(0deg, var(--bg) 0, rgb(11 44 41 / 0) 7rem),
     radial-gradient(60% 40% at 70% 20%, #1d5a53 0%, rgb(29 90 83 / 0) 70%),
     linear-gradient(180deg, #0f3a36 0%, #0b2c29 100%);
 }

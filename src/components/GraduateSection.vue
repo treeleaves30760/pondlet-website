@@ -381,9 +381,11 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr);
   gap: 0;
-  border-radius: 8px;
+  border-radius: var(--screen-radius);
   overflow: hidden;
-  border: 1px solid var(--line);
+  border: 1px solid var(--screen-edge);
+  box-shadow: var(--screen-shadow);
+  background: var(--term-bg);
 }
 
 /* Each line wraps under its own indentation (hang.ts), as the file is written. */
@@ -399,15 +401,15 @@ onBeforeUnmount(() => {
 }
 
 .pair .from {
-  background: var(--surface);
-  color: var(--ink-2);
+  background: var(--term-bg-2);
+  color: color-mix(in oklab, var(--term-fg) 82%, transparent);
 }
 
 .arrow {
   display: grid;
   place-items: center;
-  background: var(--surface);
-  color: var(--teal-ink);
+  background: var(--term-bg-2);
+  color: #9fdccf;
   font-weight: 700;
 }
 

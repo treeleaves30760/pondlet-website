@@ -31,6 +31,17 @@
   --term-cmd: #f1f4ef;
   --term-prompt: #6fc2b4;
 
+  /*
+   * Three kinds of surface, one rule each. Water (the first screen, delivery, the footer) is deep
+   * green in both themes and meets the ground at a shore, never a cut. Ground is the page. Screens
+   * (every terminal, code block, captured page and the Try-it window) are dark in both themes,
+   * with this one edge, radius and shadow; cards on the ground share --card-shadow.
+   */
+  --screen-edge: rgb(15 46 44 / 0.2);
+  --screen-shadow: 0 22px 44px -30px rgb(15 46 44 / 0.55);
+  --screen-radius: 12px;
+  --card-shadow: 0 16px 36px -30px rgb(15 46 44 / 0.4);
+
   /* The pond itself. */
   --water-hi: #4a9488;
   --water-mid: #2b6b64;
@@ -114,6 +125,10 @@
     --term-bg: #061110;
     --term-bg-2: #0b1b1a;
 
+    --screen-edge: rgb(211 224 218 / 0.14);
+    --screen-shadow: 0 22px 44px -30px rgb(0 0 0 / 0.85);
+    --card-shadow: 0 16px 36px -30px rgb(0 0 0 / 0.7);
+
     --water-hi: #1d4f49;
     --water-mid: #10302d;
     --water-deep: #051312;
@@ -155,6 +170,10 @@
 
   --term-bg: #061110;
   --term-bg-2: #0b1b1a;
+
+  --screen-edge: rgb(211 224 218 / 0.14);
+  --screen-shadow: 0 22px 44px -30px rgb(0 0 0 / 0.85);
+  --card-shadow: 0 16px 36px -30px rgb(0 0 0 / 0.7);
 
   --water-hi: #1d4f49;
   --water-mid: #10302d;

@@ -176,10 +176,10 @@ const set = (small: string, mid: string, large: string) => `${small} 720w, ${mid
 /* A plain browser frame: three dots and the address, nothing that pretends to be a real browser. */
 .browser {
   margin: 0;
-  border-radius: 12px;
+  border-radius: var(--screen-radius);
   overflow: hidden;
   background: #1a2423;
-  box-shadow: 0 40px 80px -40px rgb(5 20 19 / 0.6), 0 0 0 1px rgb(15 46 44 / 0.18);
+  box-shadow: var(--screen-shadow), 0 0 0 1px var(--screen-edge);
 }
 
 .chrome {
@@ -262,7 +262,7 @@ const set = (small: string, mid: string, large: string) => `${small} 720w, ${mid
   height: auto;
   border-radius: 22px;
   border: 6px solid #1a2423;
-  box-shadow: 0 30px 60px -30px rgb(5 20 19 / 0.6);
+  box-shadow: var(--screen-shadow);
 }
 
 .set-words {
@@ -308,7 +308,7 @@ const set = (small: string, mid: string, large: string) => `${small} 720w, ${mid
   font-feature-settings: 'liga' 0, 'calt' 0, 'dlig' 0;
   letter-spacing: 0;
   line-height: 1.2;
-  box-shadow: 0 40px 80px -40px rgb(5 20 19 / 0.6);
+  box-shadow: var(--screen-shadow);
 }
 
 .tui-frame :deep(.cell) {

@@ -46,13 +46,26 @@ watch(
 </template>
 
 <style scoped>
+/* The team file is a screen like every other code block: dark in both themes, in the dark theme's own (tested) colours. */
 .toml {
+  --surface: var(--term-bg);
+  --ink: #dde8e2;
+  --ink-2: #a3bab3;
+  --ink-3: #8fa69e;
+  --line: rgb(211 224 218 / 0.14);
+  --teal: #7cc6b9;
+  --teal-ink: #8fd2c5;
+  --koi: #ff8466;
+  --ginkgo: #e9bd4c;
+
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--screen-edge);
+  border-radius: var(--screen-radius);
+  box-shadow: var(--screen-shadow);
   background: var(--surface);
+  color: var(--ink);
   overflow: hidden;
 }
 

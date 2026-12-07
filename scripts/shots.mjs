@@ -39,6 +39,12 @@ async function screens(page, shoot) {
 /** The whole page as one image, joined from screens (see the head of this file). */
 async function fullPage(page, path, scale) {
   await page.evaluate(() => {
+    // A pinned scene (delivery) is shown as the visitor sees it pinned: one screen, without the
+    // screens of scrolling that play it.
+    for (const el of document.querySelectorAll('.scene-track')) {
+      el.style.setProperty('height', 'auto', 'important')
+      el.firstElementChild?.style.setProperty('position', 'relative', 'important')
+    }
     for (const el of document.querySelectorAll('body *')) if (getComputedStyle(el).position === 'sticky') el.style.setProperty('position', 'static', 'important')
     // Every section laid out now, so the page's height holds while it is taken.
     for (const el of document.querySelectorAll('.section, .site-footer')) el.style.setProperty('content-visibility', 'visible')

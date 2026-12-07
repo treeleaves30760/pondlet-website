@@ -287,7 +287,9 @@ html[lang='zh-Hant-TW'] .section-head p {
 .term {
   margin: 0;
   padding: 1rem 1.15rem;
-  border-radius: 12px;
+  border: 1px solid var(--screen-edge);
+  border-radius: var(--screen-radius);
+  box-shadow: var(--screen-shadow);
   background: var(--term-bg);
   color: var(--term-fg);
   font-family: var(--font-term);

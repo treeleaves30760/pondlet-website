@@ -389,11 +389,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
  */
 @media (scripting: enabled) {
   .window {
-    border: 1px solid var(--screen-edge, rgb(211 224 218 / 0.16));
-    border-radius: 14px;
+    border: 1px solid var(--screen-edge);
+    border-radius: var(--screen-radius);
     background: var(--term-bg);
     color: var(--term-fg);
-    box-shadow: var(--screen-shadow, 0 30px 60px -36px rgb(0 0 0 / 0.55));
+    box-shadow: var(--screen-shadow);
     overflow: hidden;
     scroll-margin-top: 5rem;
   }
@@ -526,6 +526,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
   .panel .term {
     border: 1px solid rgb(211 224 218 / 0.12);
     background: rgb(0 0 0 / 0.22);
+    box-shadow: none;
   }
 
   .panel .out summary {
