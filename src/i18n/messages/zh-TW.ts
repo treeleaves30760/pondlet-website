@@ -184,6 +184,8 @@ export const zhTW: Messages = {
   screens: {
     title: '在終端機裡看，\u200b或在瀏覽器分頁裡看',
     lede: '每個 agent 的終端機都由 daemon 保管，關掉視窗再回來，團隊還是原樣。兩種畫面用同樣的版面，任何變化都會即時推送過來。',
+    viewsLabel: '要看哪個畫面',
+    views: { dark: '網頁，深色', light: '網頁，淺色', phone: '手機大小的視窗', dashboard: 'dashboard 範本', tui: 'pondlet tui' },
     tuiTitle: 'pondlet tui',
     tuiText: '整個團隊放進一個畫面：agent 排成樹狀，附上狀態與待收信件，選中 agent 的螢幕、收件匣、每次執行與看板。離開介面時，agent 照常運作。',
     tuiCaption: '真實的畫面：由 `pondlet tui --snapshot --ansi` 從運作中的團隊印出，這裡照原本的顏色以文字呈現。',

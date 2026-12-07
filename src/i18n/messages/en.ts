@@ -186,6 +186,8 @@ export const en = {
   screens: {
     title: 'Watch it in a terminal, or in a browser tab',
     lede: 'The daemon keeps every agent’s terminal, so you can close the window and come back. Both views draw the same layouts and are pushed every change.',
+    viewsLabel: 'Which screen',
+    views: { dark: 'The page, dark', light: 'The page, light', phone: 'A phone-sized window', dashboard: 'The dashboard template', tui: 'pondlet tui' },
     tuiTitle: 'pondlet tui',
     tuiText:
       'The team on one screen: the agents as a tree with their states and mail, the selected agent’s screen, its inbox, the runs, the board. Quitting leaves the agents running.',
