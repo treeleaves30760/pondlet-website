@@ -32,7 +32,9 @@ and the in-browser box check), `life/` (a heading arriving), `work/` (graduation
    a row end within 79-90 px (a tenth of a screen is 90 and 144), no empty band over 110 / 162 px
    (a quarter is 225 / 360). Phone and 768 checked.
 3. **Try it, one terminal.** One window: a rail of tabs 01-08 and the step beside it (sentence,
-   commands with Copy, the captured output, a link on to the next step). The tabs are links to
+   commands with Copy, the captured output, a link on to the next step). Copy has a strip of its
+   own above the text at every width (step 04's long path ran under it at 1440; measured now: no
+   text under Copy in any step at 360, 768, 1440, 2560). The tabs are links to
    each step's anchor, so `#step-run` works before the section hydrates (CSS `:target`);
    hydrated, the tabs pattern (arrows, Home, End, roving focus) and the address follow without a
    jump. Without script all eight steps stand in order. Test: the prerendered tabs and panels.
@@ -60,6 +62,8 @@ and the in-browser box check), `life/` (a heading arriving), `work/` (graduation
    either a tag with nowhere clear to go fades out until it has a place (a state label is then
    briefly missing), or tags dock in fixed places joined to their fish by a line. Both change what
    the hero shows; that is a design decision. `TAGS_DEBUG="zh-TW 360"` lists every breach.
+   Decided on acceptance: neither, for now; the ceiling stays, revisited only if the next outside
+   review names it.
 7. **Life.** As the koi above a heading reaches the end of its line, a thin ring spreads and the
    heading settles (moves only, never fades: a fading heading was below AA for its first frames).
    Buttons, tabs, Copy, Again and Next lift a pixel under the pointer and give when pressed; a

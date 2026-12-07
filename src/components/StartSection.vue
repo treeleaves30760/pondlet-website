@@ -530,6 +530,23 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
     box-shadow: none;
   }
 
+  /*
+   * In the window, Copy has a strip of its own above the text at every width: a line wider than
+   * the block (a long path) scrolls sideways under nothing, and the fade at the edge is drawn in
+   * the block's own ground, so it reads as "more this way".
+   */
+  .panel .block > .pane .term {
+    padding-top: 3.1rem;
+    padding-right: 1.15rem;
+  }
+
+  .panel .pane::after {
+    top: 1px;
+    bottom: 1px;
+    right: 1px;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0), color-mix(in srgb, var(--term-bg) 78%, black) 85%);
+  }
+
   .panel .out summary {
     color: color-mix(in oklab, var(--term-fg) 80%, transparent);
   }
