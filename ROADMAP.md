@@ -19,11 +19,10 @@ phone walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the 
 | 2 | The glass case on a phone: labels stand on posts above the case because the floor is too small for 11 px labels beside every thing; consider a larger phone drawing of the floor alone after the lid closes |
 | 3 | Page height at 1440: 14,1xx px against a target of about 11,100 (a fifth below 13,900). The cut needs a content decision (see STATE, weak parts): the Screens TUI at a capped size, or the graduation's line pairs and the Start outputs behind disclosures |
 | 4 | When the owner decides: a capture of a real Codex team for the site, and the neutral capture folder; then the stand-in note can go where it no longer holds |
-| 5 | Ship each page only its own language's text (both are in every entry script: 7.5 KB en + 9.5 KB zh gzipped), then put the entry budget back to 80 KB (raised to 84 in round 10) |
-| 6 | zh mobile performance: Lighthouse 89, LCP 3.2 s on the headline; try a smaller first-screen subset of the bold face |
-| 7 | A person's pass: keyboard in Firefox and Safari, a screen reader, a real phone |
-| 8 | Going live, after the owner's review: the public repository `treeleaves30760/pondlet-website` exists (one root commit, round 10 on top); still to come: the two Cloudflare secrets, a `ci` run on `main` that deploys to the Pages project `pondlet-website`, `cloudflare-domain` `check` then `attach` for `pondlet.treeleaves30760.com`, the README's post-deploy checklist |
-| 9 | After launch, by hand: Search Console and Bing Webmaster Tools, submit the sitemap, request indexing (`docs/seo.md`) |
+| 5 | zh mobile performance: Lighthouse 89, LCP 3.2 s on the headline; try a smaller first-screen subset of the bold face |
+| 6 | A person's pass: keyboard in Firefox and Safari, a screen reader, a real phone |
+| 7 | Going live, after the owner's review: the public repository `treeleaves30760/pondlet-website` exists (one root commit, round 10 on top); still to come: the two Cloudflare secrets, a `ci` run on `main` that deploys to the Pages project `pondlet-website`, `cloudflare-domain` `check` then `attach` for `pondlet.treeleaves30760.com`, the README's post-deploy checklist |
+| 8 | After launch, by hand: Search Console and Bing Webmaster Tools, submit the sitemap, request indexing (`docs/seo.md`) |
 
 ## Rules that will not change
 
@@ -49,11 +48,9 @@ phone walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the 
 - An editable team file with a TypeScript copy of `pondlet check`: a second implementation of
   the validator would be a claim the product does not make.
 - A scroll-driven graduate section: scroll-jacking for one effect. (Delivery is scroll-scrubbed
-  since round 7: the page scrolls normally and the scene follows; nothing is captured.) The case is sticky beside the
-  line pairs, plays its four steps once when it comes into view, and "Again" replays them.
+  since round 7, pinned since round 11: the page scrolls normally and the scene follows; nothing is captured.) The case plays its four steps once when it comes into view, and "Again" replays them.
 - A `subst` drive for short capture paths (round 5 asked for one): pondlet prints canonical
-  paths, so `P:
-eview-team` came out as the folder behind it. The teams were made in a folder
+  paths, so `P:\review-team` came out as the folder behind it. The teams were made in a folder
   of this site that names nothing private instead.
 - A theme switch that avoids a frame of the system's theme on reload: it would need an inline
   script, which the CSP forbids.
@@ -68,5 +65,3 @@ eview-team` came out as the folder behind it. The teams were made in a folder
 - Recolouring the TUI frame for contrast: it is a real frame in pondlet's own colours. Its
   dimmest greys (ANSI 240, and 245 on 237) fall below 4.5:1, which Lighthouse reports; that is
   a finding for pondlet's TUI, not something the site should hide by repainting it.
-- A per-language split of the entry script: the two message files are about 8 KB gzipped of
-  it; not worth a second page component.

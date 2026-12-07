@@ -323,10 +323,9 @@ describe('dist', () => {
    * The weight budget, gzipped as any static host sends it: each page's HTML at most 80 KB,
    * the script the first screen needs (the entry) at most 80 KB, the stylesheet at most 24 KB,
    * and no other script larger than 20 KB (they load later, or never: the set pieces' own
-   * chunks). Raised in round 7 from 16 and 12 KB for the drawn scenes. The entry was raised to
-   * 84 KB in round 10 for the hero's label rule (79.5 KB before it, 82.4 KB after it). Every page
-   * still carries both languages' text (7.5 KB English, 9.5 KB Chinese, gzipped): shipping only
-   * the page's own language would take it back under 80 KB and is the next step for this budget.
+   * chunks). Raised in round 7 from 16 and 12 KB for the drawn scenes. The entry was at 84 KB for
+   * round 10 only; since round 11 each page loads only its own language (a chunk each), and the
+   * entry is back under 80 KB.
    */
   it('stays inside its weight budget', async () => {
     const gz = async (file) => gzipSync(await readFile(join(dist, file))).length
@@ -335,11 +334,18 @@ describe('dist', () => {
     const scripts = files.filter((f) => /^assets\/.*\.js$/.test(f))
     const entry = scripts.filter((f) => /^assets\/app-/.test(f))
     assert.equal(entry.length, 1)
-    assert.ok((await gz(entry[0])) <= 84_000, 'entry script')
+    assert.ok((await gz(entry[0])) <= 80_000, 'entry script')
     for (const f of scripts.filter((f) => !entry.includes(f))) assert.ok((await gz(f)) <= 20_000, f)
     for (const f of files.filter((f) => /^assets\/.*\.css$/.test(f))) assert.ok((await gz(f)) <= 24_000, f)
   })
 
+  /** Each page loads only its own language: the entry holds neither language's copy. */
+  it('keeps both languages out of the entry script', async () => {
+    const files = await listFiles(dist)
+    const entry = files.find((f) => /^assets\/app-.*\.js$/.test(f))
+    const text = await readFile(join(dist, entry), 'utf8')
+    for (const words of ['It types for you, at the right moment', '它替你打字']) assert.ok(!text.includes(words), words)
+  })
   /** Nothing shipped names a user profile, a temp or scratch folder, or the machine that built it. */
   it('names nothing private in any page, script or stylesheet', async () => {
     const files = (await listFiles(dist)).filter((f) => /\.(html|js|css|txt|xml|json|svg)$/.test(f) || f === '_headers')

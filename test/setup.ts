@@ -1,3 +1,5 @@
+// Both languages, registered: the pages load only their own (src/i18n/index.ts).
+import '@/i18n/all'
 import { createHead } from '@unhead/vue/client'
 import { config } from '@vue/test-utils'
 import type { App } from 'vue'

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { docsSite, site } from '@/content/site'
-import { LOCALE_KEYS, LOCALES, MESSAGES } from '@/i18n'
+import { LOCALE_KEYS, LOCALES } from '@/i18n'
+import { MESSAGES } from '@/i18n/all'
 import { alternates, capturedFrom, jsonLd, jsonLdText, sitemapXml } from '@/seo'
 
 describe('seo', () => {

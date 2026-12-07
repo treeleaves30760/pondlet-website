@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MESSAGES } from '@/i18n'
+import { MESSAGES } from '@/i18n/all'
 
 function shape(value: unknown, path = ''): string[] {
   if (typeof value === 'string') return [path]

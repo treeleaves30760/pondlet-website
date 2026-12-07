@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { teamFiles } from '@/content/captures'
 import { readTeam } from '@/content/teamfile'
-import { MESSAGES } from '@/i18n'
+import { MESSAGES } from '@/i18n/all'
 import {
   corners,
   END,
