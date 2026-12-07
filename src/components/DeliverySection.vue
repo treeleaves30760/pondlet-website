@@ -598,10 +598,19 @@ const youW = computed(() => [...t.pond.you].reduce((w, c) => w + ((c.codePointAt
   filter: blur(1.6px);
 }
 
+/*
+ * The name sits on a strip of the tile's water above the picture, not over it, so the koi's
+ * loop never passes under it (at five tiles in a row the pill would cover a third of the water).
+ */
+.tile {
+  display: flex;
+  flex-direction: column-reverse;
+  background: #154843;
+}
+
 .tile-name {
-  position: absolute;
-  left: 0.7rem;
-  top: 0.55rem;
+  align-self: flex-start;
+  margin: 0.55rem 0.7rem 0;
   padding: 0.15rem 0.65rem;
   border-radius: 999px;
   background: rgb(6 26 24 / 0.8);
