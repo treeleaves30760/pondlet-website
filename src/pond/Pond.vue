@@ -187,6 +187,7 @@ interface FishEls {
 
 /** The animated school (school.ts): the same code the tests run. */
 let school: School | null = null
+let lastSize = ''
 let fishes: Fish[] = []
 let els = new Map<string, FishEls>()
 const nextWake = new Map<string, number>()
@@ -291,6 +292,11 @@ function tick(now: number) {
     f.heading += Math.max(-1.4 * step, Math.min(1.4 * step, diff))
     if (Math.hypot(attention.x - f.x, attention.y - f.y) > 90) f.speed = Math.min(f.speed + step * 20, 28)
   }
+  // When the picture changes size (its first measurement, a resize) the tags are placed afresh
+  // for the new size, as a still picture would be: that is a new picture, not motion.
+  const size = `${k.value}|${view.value.x.toFixed(0)}|${view.value.w.toFixed(0)}|${view.value.h.toFixed(0)}|${props.keepOut.length}`
+  if (size !== lastSize) school.memory.clear()
+  lastSize = size
   const { spines, tags: places } = school.advance(dt, props.states, stage.value, steer)
   const stoneEl = plan.value.stone ? el<SVGGElement>(`[data-tag="${props.uid}-${plan.value.stone.name}"]`) : null
   const stonePlace = places[fishes.length]

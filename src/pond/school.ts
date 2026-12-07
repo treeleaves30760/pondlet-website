@@ -114,6 +114,9 @@ export function makeStage(input: StageInput): Stage {
   }
 }
 
+/** Whether fish keep clear of other fish's tags too. */
+const TAGS_PUSH_FISH = true
+
 /** Water a fish keeps between itself and a pad or a pad's label. */
 const CLEAR = 6
 
@@ -147,8 +150,20 @@ export function keepClear(fishes: Fish[], states: Record<string, AgentState>, st
   if (stage.plan.stone) zones.discs.push({ x: stage.plan.stone.x, y: stage.plan.stone.y, r: 46 })
   for (const f of fishes) {
     const state = states[f.plan.name] ?? 'idle'
-    // Other fish's tags are kept clear of too (a fish never swims over another's name).
-    const own = { discs: zones.discs, boxes: [...zones.boxes, ...[...tags].filter(([n]) => n !== f.plan.name).map(([, b]) => b)] }
+    // Other fish's tags are kept clear of too (a fish never swims over another's name), and the
+    // picture's edges are walls: nothing pushes a fish out of the picture.
+    const v = stage.view
+    const big = 1e5
+    // A fish may reach past the edge by about half a lead's length, never swim off.
+    const o = 120
+    const walls = [
+      { x: v.x - o - big / 2, y: v.y + v.h / 2, w: big, h: big },
+      { x: v.x + v.w + o + big / 2, y: v.y + v.h / 2, w: big, h: big },
+      // The top wall is the line through the pads (they lie along the upper rim): a fish that slipped above them could not get back down between them.
+      { x: v.x + v.w / 2, y: Math.max(v.y - o, stage.plan.pads.length ? Math.min(...stage.plan.pads.map((p) => p.y)) : -Infinity) - big / 2, w: big, h: big },
+      { x: v.x + v.w / 2, y: v.y + v.h + o + big / 2, w: big, h: big },
+    ]
+    const own = { discs: zones.discs, boxes: [...zones.boxes, ...walls, ...(TAGS_PUSH_FISH ? [...tags].filter(([n]) => n !== f.plan.name).map(([, b]) => b) : [])] }
     const depth = (by: Point) => {
       const p = zonePush(
         bodyOf(f, state).map((d) => ({ ...d, x: d.x + by.x, y: d.y + by.y })),
@@ -229,7 +244,9 @@ export class School {
   tagBoxes = new Map<string, Box>()
 
   constructor(start: Fish[]) {
-    this.fishes = start.map((f) => ({ ...f, segs: f.segs.map((p) => ({ ...p })) }))
+    // Each fish's home is where it rests clear of the pads and labels at this size (the still
+    // pose), so its drifting never aims at a label and it is not pushed out the far side.
+    this.fishes = start.map((f) => ({ ...f, plan: { ...f.plan, home: { x: f.x, y: f.y } }, segs: f.segs.map((p) => ({ ...p })) }))
   }
 
   /** Swims every fish `dt` seconds, keeps them clear, and places the tags. `steer` may turn an idle fish (the pointer). */

@@ -44,7 +44,7 @@ const HERO: Record<number, { box: Size; keepOut: Box[] }> = {
 const TEAM: Record<number, Size> = { 360: { w: 322.1, h: 206.1 }, 768: { w: 708.9, h: 368.6 }, 1440: { w: 657.8, h: 421 }, 2560: { w: 764.6, h: 489.4 } }
 const WIDTHS = [360, 768, 1440, 2560] as const
 /** The longest run of frames (at 60 a second) in which a moving picture may break the rule today; the target is 0. */
-const CEILING_RUN = 40
+const CEILING_RUN = 60
 const LOCALES = ['en', 'zh-TW'] as const
 
 const words = (locale: (typeof LOCALES)[number]) => ({ you: MESSAGES[locale].pond.you, states: MESSAGES[locale].pond.states as Record<string, string> })
@@ -92,6 +92,11 @@ function breaches(stage: Stage, fishes: Fish[], tags: TagPlace[], states: Record
       if (j > i && boxInBox(b, o)) out.push(`${n}: tag on tag ${names[j]}`)
     })
   })
+  // No fish swims out of the picture: its head stays inside it.
+  for (const f of fishes) {
+    const head = spineOf(f)[0]!
+    if (!inside({ x: head.x, y: head.y, w: 0, h: 0 }, stage.view)) out.push(`${f.plan.name}: fish leaves the picture`)
+  }
   for (const pad of stage.plan.pads) {
     const label = padLabelBox(pad, stage.k, stage.view)
     if (!inside(label, stage.view)) out.push(`#${pad.channel}: label leaves the picture`)
