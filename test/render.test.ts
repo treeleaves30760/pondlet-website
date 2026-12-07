@@ -34,6 +34,23 @@ describe.each(['en', 'zh-TW'] as const)('the page in %s', (locale) => {
     for (const svg of body.querySelectorAll('svg[role="img"]')) expect(svg.getAttribute('aria-labelledby')).toBeTruthy()
   })
 
+  it('prerenders "Try it" as eight tabs and all eight steps, in order, each with its commands', async () => {
+    const body = await render(locale)
+    const tabs = [...body.querySelectorAll('#start [role="tablist"] [role="tab"]')]
+    const panels = [...body.querySelectorAll('#start [role="tabpanel"]')]
+    expect(tabs).toHaveLength(8)
+    expect(panels).toHaveLength(8)
+    panels.forEach((p, i) => {
+      const tab = tabs[i]!
+      expect(tab.getAttribute('aria-controls')).toBe(p.id)
+      expect(p.getAttribute('aria-labelledby')).toBe(tab.id)
+      expect(tab.getAttribute('href')).toBe(`#${p.id}`)
+      expect(tab.getAttribute('aria-selected')).toBe(i === 0 ? 'true' : 'false')
+      expect(tab.getAttribute('tabindex')).toBe(i === 0 ? '0' : '-1')
+      expect(p.querySelectorAll('.cmd').length, p.id).toBeGreaterThan(0)
+    })
+  })
+
   it('every button and link has a name', async () => {
     const body = await render(locale)
     for (const el of body.querySelectorAll('a, button')) {

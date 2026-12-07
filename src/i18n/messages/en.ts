@@ -221,6 +221,8 @@ export const en = {
     copied: 'Copied',
     output: (n: number) => `What it printed (${n} lines)`,
     outputOf: (cmd: string) => `What ${cmd} printed; scrolls sideways`,
+    stepsLabel: 'The eight steps',
+    next: (title: string) => `Next: ${title}`,
     steps: [
       { id: 'build', title: 'Build it', text: 'Clone and build: the program is `target/release/pondlet`. `cargo install --path crates/pondlet` puts it on your PATH.' },
       { id: 'project', title: 'Go to your project', text: 'A team lives in the folder of the project it works on.' },

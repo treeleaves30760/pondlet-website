@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import RichText from './RichText.vue'
 import TermText from './TermText.vue'
 import { capture, type CaptureKey } from '@/content/captures'
@@ -51,6 +51,55 @@ async function copy(id: string, text: string) {
     copied.value = null
   }
 }
+
+/*
+ * The stepper. `active` is the step shown; before hydration it is the first, or the step the
+ * address names (CSS :target), and after it the address is kept in step without a jump.
+ */
+const ids = t.start.steps.map((s) => s.id)
+const active = ref(0)
+const hydrated = ref(false)
+const tabs = ref<HTMLElement[]>([])
+
+function select(i: number, focus: boolean) {
+  const n = Math.max(0, Math.min(ids.length - 1, i))
+  active.value = n
+  history.replaceState(history.state, '', `#step-${ids[n]}`)
+  if (focus) tabs.value[n]?.focus()
+}
+
+function pick(i: number, e: Event, fromNext = false) {
+  e.preventDefault()
+  select(i, true)
+  if (fromNext) {
+    const win = (e.currentTarget as HTMLElement).closest('.window')
+    if (win && win.getBoundingClientRect().top < 0) win.scrollIntoView({ block: 'start' })
+  }
+}
+
+function onKey(e: KeyboardEvent) {
+  const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
+  let next: number | null = null
+  if (e.key in keys) next = active.value + (keys[e.key] ?? 0)
+  else if (e.key === 'Home') next = 0
+  else if (e.key === 'End') next = ids.length - 1
+  if (next === null) return
+  e.preventDefault()
+  select(next, true)
+}
+
+function fromHash() {
+  const m = /^#step-(.+)$/.exec(location.hash)
+  const i = m ? ids.indexOf(m[1] ?? '') : -1
+  if (i >= 0) active.value = i
+}
+
+onMounted(() => {
+  fromHash()
+  hydrated.value = true
+  window.addEventListener('hashchange', fromHash)
+})
+onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 </script>
 
 <template>
@@ -61,43 +110,87 @@ async function copy(id: string, text: string) {
         <RichText :text="t.start.lede" />
       </div>
 
-      <ol class="steps">
-        <li v-for="(s, i) in t.start.steps" :key="s.id" class="step">
-          <div class="words">
-            <span class="n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
-            <h3>{{ s.title }}</h3>
-            <RichText :text="s.text" />
+      <!--
+        One terminal window, its eight steps a stepper. The tabs are links to each step's anchor,
+        so a deep link (#step-run) works before the section hydrates: CSS shows the :target step.
+        Once hydrated, the tabs follow the tabs pattern (arrow keys, Home, End; roving focus).
+        Without script every step is shown, in order, and the tabs are a list of links.
+      -->
+      <div class="window" :class="{ hydrated }">
+        <div class="bar" aria-hidden="true">
+          <span class="where">pondlet · {{ String(active + 1).padStart(2, '0') }} / {{ String(t.start.steps.length).padStart(2, '0') }}</span>
+        </div>
+        <div class="body">
+          <div class="rail" role="tablist" :aria-label="t.start.stepsLabel" aria-orientation="vertical" @keydown="onKey">
+            <a
+              v-for="(s, i) in t.start.steps"
+              :id="`tab-${s.id}`"
+              :key="s.id"
+              ref="tabs"
+              :href="`#step-${s.id}`"
+              role="tab"
+              class="tab"
+              :class="{ on: active === i }"
+              :aria-selected="active === i ? 'true' : 'false'"
+              :aria-controls="`step-${s.id}`"
+              :tabindex="active === i ? 0 : -1"
+              @click="pick(i, $event)"
+            >
+              <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
+              <span class="label">{{ s.title }}</span>
+            </a>
           </div>
-          <div class="blocks">
-            <div v-for="(b, k) in blocks[s.id] ?? []" :key="k" class="block" :class="{ table: b.table }">
-              <!-- The pane: the block and, in its top-right corner, its Copy button. Long lines scroll sideways inside it. -->
-              <div class="pane">
-                <pre
-                  class="term"
-                  tabindex="0"
-                  role="region"
-                  :aria-label="b.out && !b.fold ? t.start.outputOf(b.cmds.join(' && ')) : b.cmds.join(' && ')"
-                ><template v-for="(c, j) in b.cmds" :key="j"><span class="cmd">{{ c }}</span>{{ j < b.cmds.length - 1 || (b.out && !b.fold) ? '\n' : '' }}</template><template v-if="b.out && !b.fold"><TermText :text="capture(b.out)" /></template></pre>
-                <button
-                  v-if="canCopy"
-                  type="button"
-                  class="copy"
-                  :aria-label="`${t.start.copy}: ${b.cmds.join(' && ')}`"
-                  @click="copy(`${s.id}-${k}`, b.cmds.join('\n'))"
-                >
-                  <span aria-live="polite">{{ copied === `${s.id}-${k}` ? t.start.copied : t.start.copy }}</span>
-                </button>
+
+          <div class="panels">
+            <section
+              v-for="(s, i) in t.start.steps"
+              :id="`step-${s.id}`"
+              :key="s.id"
+              role="tabpanel"
+              class="panel"
+              :class="{ on: active === i }"
+              :aria-labelledby="`tab-${s.id}`"
+            >
+              <div class="words">
+                <span class="n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
+                <h3>{{ s.title }}</h3>
+                <RichText :text="s.text" />
               </div>
-              <details v-if="b.out && b.fold" class="fold out">
-                <summary>{{ t.start.output(capture(b.out).split('\n').length) }}</summary>
-                <div class="pane">
-                  <pre class="term" tabindex="0" role="region" :aria-label="t.start.outputOf(b.cmds.join(' && '))"><TermText :text="capture(b.out)" /></pre>
+              <div class="blocks">
+                <div v-for="(b, k) in blocks[s.id] ?? []" :key="k" class="block" :class="{ table: b.table }">
+                  <!-- The pane: the block and, in its top-right corner, its Copy button. Long lines scroll sideways inside it. -->
+                  <div class="pane">
+                    <pre
+                      class="term"
+                      tabindex="0"
+                      role="region"
+                      :aria-label="b.out && !b.fold ? t.start.outputOf(b.cmds.join(' && ')) : b.cmds.join(' && ')"
+                    ><template v-for="(c, j) in b.cmds" :key="j"><span class="cmd">{{ c }}</span>{{ j < b.cmds.length - 1 || (b.out && !b.fold) ? '\n' : '' }}</template><template v-if="b.out && !b.fold"><TermText :text="capture(b.out)" /></template></pre>
+                    <button
+                      v-if="canCopy"
+                      type="button"
+                      class="copy"
+                      :aria-label="`${t.start.copy}: ${b.cmds.join(' && ')}`"
+                      @click="copy(`${s.id}-${k}`, b.cmds.join('\n'))"
+                    >
+                      <span aria-live="polite">{{ copied === `${s.id}-${k}` ? t.start.copied : t.start.copy }}</span>
+                    </button>
+                  </div>
+                  <details v-if="b.out && b.fold" class="fold out">
+                    <summary>{{ t.start.output(capture(b.out).split('\n').length) }}</summary>
+                    <div class="pane">
+                      <pre class="term" tabindex="0" role="region" :aria-label="t.start.outputOf(b.cmds.join(' && '))"><TermText :text="capture(b.out)" /></pre>
+                    </div>
+                  </details>
                 </div>
-              </details>
-            </div>
+              </div>
+              <p v-if="i < t.start.steps.length - 1" class="next">
+                <a :href="`#step-${t.start.steps[i + 1]?.id}`" @click="pick(i + 1, $event, true)">{{ t.start.next(`${String(i + 2).padStart(2, '0')} ${t.start.steps[i + 1]?.title}`) }} <span aria-hidden="true">→</span></a>
+              </p>
+            </section>
           </div>
-        </li>
-      </ol>
+        </div>
+      </div>
 
       <div class="after">
         <RichText class="skill" :text="t.start.skill" />
@@ -109,19 +202,28 @@ async function copy(id: string, text: string) {
 </template>
 
 <style scoped>
-.steps {
-  list-style: none;
-  display: grid;
-  column-gap: var(--space-4);
+/*
+ * Without script (and in a browser that cannot tell), every step stands in order, as a list:
+ * the words, then the commands and what pondlet printed. With script, the same markup is one
+ * terminal window whose steps are tabs (see the end of this sheet).
+ */
+.window {
   border-top: 1px solid var(--line);
 }
 
-.step {
+.bar,
+.rail,
+.next {
+  display: none;
+}
+
+.panel {
   display: grid;
   grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr);
   gap: var(--space-2) var(--space-4);
   padding-block: var(--space-3);
   border-bottom: 1px solid var(--line);
+  scroll-margin-top: 5rem;
 }
 
 /* The number sits on the title's line, so the words below it use the full width. */
@@ -253,28 +355,12 @@ async function copy(id: string, text: string) {
   color: var(--ink-3);
 }
 
-/* Wide: the steps in two columns, words over output; the two steps of a row share their lines. */
-@media (min-width: 1100px) {
-  .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .step {
-    grid-row: span 2;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: subgrid;
-    row-gap: var(--space-2);
-  }
-}
-
 @media (max-width: 899px) {
-  .step {
+  .panel {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-/* Narrow: the button keeps the corner, and the text starts under it, in a strip of its own. */
-@media (max-width: 899px) {
+  /* Narrow: the button keeps the corner, and the text starts under it, in a strip of its own. */
   .block > .pane .term {
     padding-top: 3.3rem;
     padding-right: 1.15rem;
@@ -293,6 +379,223 @@ async function copy(id: string, text: string) {
   @media (max-width: 640px) {
     .pane::after {
       opacity: 1;
+    }
+  }
+}
+
+/*
+ * With script: one terminal window. A rail of eight tabs, and the step shown beside it: its
+ * sentence, its commands with Copy, what pondlet printed, and the way on to the next step.
+ */
+@media (scripting: enabled) {
+  .window {
+    border: 1px solid var(--screen-edge, rgb(211 224 218 / 0.16));
+    border-radius: 14px;
+    background: var(--term-bg);
+    color: var(--term-fg);
+    box-shadow: var(--screen-shadow, 0 30px 60px -36px rgb(0 0 0 / 0.55));
+    overflow: hidden;
+    scroll-margin-top: 5rem;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.5rem;
+    padding: 0 1rem;
+    border-bottom: 1px solid rgb(211 224 218 / 0.12);
+    background: var(--term-bg-2);
+    font-family: var(--font-code);
+    font-variation-settings: 'MONO' 1;
+    font-size: 0.78rem;
+    color: color-mix(in oklab, var(--term-fg) 70%, transparent);
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+  }
+
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.7rem;
+    border-right: 1px solid rgb(211 224 218 / 0.12);
+  }
+
+  .tab {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 8px;
+    color: color-mix(in oklab, var(--term-fg) 72%, transparent);
+    text-decoration: none;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .tab .n {
+    font-size: 0.8rem;
+    color: inherit;
+  }
+
+  .tab:hover {
+    background: rgb(255 255 255 / 0.05);
+    color: var(--term-fg);
+  }
+
+  .tab.on {
+    background: rgb(124 198 185 / 0.14);
+    color: var(--term-fg);
+    box-shadow: inset 3px 0 0 var(--teal);
+  }
+
+  .tab.on .n {
+    color: var(--teal-ink-on-dark, #9fdccf);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid #9fdccf;
+    outline-offset: -2px;
+  }
+
+  .panel {
+    display: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    border-bottom: 0;
+    align-content: start;
+  }
+
+  .panel.on {
+    display: grid;
+  }
+
+  /* Before hydration, the address picks the step. */
+  .window:not(.hydrated) .panels:has(.panel:target) .panel.on:not(:target) {
+    display: none;
+  }
+
+  .window:not(.hydrated) .panel:target {
+    display: grid;
+  }
+
+  .window:not(.hydrated):has(.panel:target) .tab.on {
+    background: none;
+    box-shadow: none;
+    color: color-mix(in oklab, var(--term-fg) 72%, transparent);
+  }
+
+  .window:not(.hydrated):has(#step-build:target) #tab-build,
+  .window:not(.hydrated):has(#step-project:target) #tab-project,
+  .window:not(.hydrated):has(#step-init:target) #tab-init,
+  .window:not(.hydrated):has(#step-check:target) #tab-check,
+  .window:not(.hydrated):has(#step-up:target) #tab-up,
+  .window:not(.hydrated):has(#step-run:target) #tab-run,
+  .window:not(.hydrated):has(#step-watch:target) #tab-watch,
+  .window:not(.hydrated):has(#step-down:target) #tab-down {
+    background: rgb(124 198 185 / 0.14);
+    color: var(--term-fg);
+    box-shadow: inset 3px 0 0 var(--teal);
+  }
+
+  .panel .n {
+    color: #9fdccf;
+  }
+
+  .panel .words h3 {
+    color: var(--term-fg);
+  }
+
+  .panel .words :deep(p) {
+    max-width: 44em;
+    color: color-mix(in oklab, var(--term-fg) 80%, transparent);
+  }
+
+  .panel .words :deep(code) {
+    background: rgb(255 255 255 / 0.08);
+    color: var(--term-fg);
+  }
+
+  .panel .term {
+    border: 1px solid rgb(211 224 218 / 0.12);
+    background: rgb(0 0 0 / 0.22);
+  }
+
+  .panel .out summary {
+    color: color-mix(in oklab, var(--term-fg) 80%, transparent);
+  }
+
+  .next {
+    display: block;
+    justify-self: end;
+    margin: 0;
+  }
+
+  .next a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid rgb(211 224 218 / 0.3);
+    border-radius: 999px;
+    color: var(--term-fg);
+    font-size: var(--step--1);
+    text-decoration: none;
+  }
+
+  .next a:hover {
+    border-color: #9fdccf;
+  }
+
+  .next a:focus-visible {
+    outline: 2px solid #9fdccf;
+    outline-offset: 2px;
+  }
+
+  /* Narrow: the tabs are a strip above the step that scrolls sideways. */
+  @media (max-width: 899px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rail {
+      flex-direction: row;
+      overflow-x: auto;
+      padding: 0.5rem;
+      border-right: 0;
+      border-bottom: 1px solid rgb(211 224 218 / 0.12);
+      scrollbar-width: thin;
+      scrollbar-color: rgb(211 224 218 / 0.35) transparent;
+    }
+
+    .tab {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .tab.on {
+      box-shadow: inset 0 -3px 0 var(--teal);
+    }
+
+    .panel {
+      padding: var(--space-2) 0.9rem;
+    }
+
+    .next {
+      justify-self: stretch;
+    }
+
+    .next a {
+      width: 100%;
+      justify-content: center;
     }
   }
 }

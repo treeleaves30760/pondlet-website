@@ -217,6 +217,8 @@ export const zhTW: Messages = {
     copied: '已複製',
     output: (n: number) => `印出的內容（${n} 行）`,
     outputOf: (cmd: string) => `${cmd} 印出的內容，可左右捲動`,
+    stepsLabel: '從頭到尾的八步',
+    next: (title: string) => `下一步：${title}`,
     steps: [
       { id: 'build', title: '建置', text: '取得原始碼並建置，程式在 `target/release/pondlet`。執行 `cargo install --path crates/pondlet` 就會放進 PATH。' },
       { id: 'project', title: '進入你的專案', text: '團隊就放在它要處理的專案資料夾裡。' },
