@@ -269,7 +269,17 @@ export const en = {
     ],
     lossesTitle: 'What pondlet printed for review-team',
     groups: { lost: 'Lost', changed: 'Changed', renamed: 'Renamed' },
-    more: (n: number) => `${n} more lines: what changes, and what is renamed`,
+    /** The lost lines, drawn: per agent (and the workflow), what carries over and what stays behind. */
+    lostTitle: 'What each one keeps, and leaves behind',
+    keptWord: 'Carries over',
+    leftWord: 'Stays behind',
+    agentHead: (name: string, program: string) => `${name}, which runs ${program}`,
+    agentKeeps: 'its role, as its system prompt',
+    agentLeaves: (program: string) => `${program} itself, with its tools, skills and login`,
+    workflowHead: (name: string) => `the ${name} workflow`,
+    workflowKeeps: (a: string, b: string) => `#${a} and #${b}, as channels`,
+    workflowLeaves: (b: string) => `its end (a message on #${b} no longer ends the run) and pondlet run`,
+    printed: (n: number) => `The ${n} lines pondlet printed, word for word`,
     /** A short gloss above each line, per group and in order; empty where the output is already in the page's language. */
     glosses: { lost: [] as ReadonlyArray<string>, changed: [] as ReadonlyArray<string>, renamed: [] as ReadonlyArray<string> },
     still: 'The finished picture: the case shut; the agent CLIs gone, their outlines left; the roles named on the outlines, the channels on the pads, the wire between developer and reviewer, the limits on the case.',

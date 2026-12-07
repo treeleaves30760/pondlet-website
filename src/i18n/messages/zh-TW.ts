@@ -265,7 +265,16 @@ export const zhTW: Messages = {
     ],
     lossesTitle: 'pondlet 為 review-team 印出的原文',
     groups: { lost: '帶不過去', changed: '有變更', renamed: '重新命名' },
-    more: (n: number) => `另外 ${n} 行：有變更與重新命名的部分`,
+    lostTitle: '每個成員帶走什麼、留下什麼',
+    keptWord: '帶得過去',
+    leftWord: '留在原地',
+    agentHead: (name: string, program: string) => `${name}（執行 ${program}）`,
+    agentKeeps: '它的角色，成為系統提示',
+    agentLeaves: (program: string) => `${program} 本身，連同它的工具、skill 與登入`,
+    workflowHead: (name: string) => `工作流程 ${name}`,
+    workflowKeeps: (a: string, b: string) => `#${a} 與 #${b}，仍是頻道`,
+    workflowLeaves: (b: string) => `它的結束條件（訊息到 #${b} 不再結束執行），以及 pondlet run`,
+    printed: (n: number) => `pondlet 印出的 ${n} 行，一字不改`,
     glosses: {
       lost: [
         'lead 執行的 claude 帶不過去：那個 CLI 和它的工具、skill、登入都留在原地，只帶走角色。',

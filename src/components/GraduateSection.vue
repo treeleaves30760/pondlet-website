@@ -24,8 +24,18 @@ const team = readTeam(teamFiles['review-team'])
 const output = capture('gradReviewTeam')
 const groups = lossGroups(output)
 const lost = groups.find((g) => g.kind === 'lost')
-const rest = groups.filter((g) => g.kind !== 'lost')
-const restCount = rest.reduce((n, g) => n + g.lines.length, 0)
+const printedCount = groups.reduce((n, g) => n + g.lines.length, 0)
+/**
+ * The lost lines, drawn: each is read for who it is about (an agent and the CLI it runs, or the
+ * workflow and its two channels), never written by hand; a line of another form is shown as it is.
+ */
+const cards = (lost?.lines ?? []).map((line) => {
+  const agent = /^agent '([^']+)': runs '([^']+)'/.exec(line)
+  if (agent) return { kind: 'agent' as const, name: agent[1] ?? '', program: agent[2] ?? '', a: '', b: '', line }
+  const wf = /^workflow '([^']+)': '([^']+)' and '([^']+)' stay as channels/.exec(line)
+  if (wf) return { kind: 'workflow' as const, name: wf[1] ?? '', program: '', a: wf[2] ?? '', b: wf[3] ?? '', line }
+  return { kind: 'other' as const, name: '', program: '', a: '', b: '', line }
+})
 const lines = (ls: string[]) => ls.map((text) => ({ text, hang: hangClass(text) }))
 const pairs = MAP.map((m, i) => {
   const l = mapLines(m.id)
@@ -154,22 +164,30 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="losses">
-          <h3>{{ t.graduate.lossesTitle }}</h3>
-          <section v-if="lost" class="group kind-lost" aria-labelledby="loss-lost">
-            <h4 id="loss-lost">
-              <span class="kind">{{ t.graduate.groups.lost }}</span>
-              <span class="count">{{ lost.lines.length }}</span>
-            </h4>
-            <ul>
-              <li v-for="(line, i) in lost.lines" :key="i">
-                <span v-if="gloss('lost', i)" class="gloss">{{ gloss('lost', i) }}</span>
-                <span :lang="locale === 'en' ? undefined : 'en'" class="said">{{ line }}</span>
-              </li>
-            </ul>
-          </section>
-          <details class="fold rest">
-            <summary>{{ t.graduate.more(restCount) }}</summary>
-            <section v-for="g in rest" :key="g.kind" class="group" :class="`kind-${g.kind}`" :aria-labelledby="`loss-${g.kind}`">
+          <h3>{{ t.graduate.lostTitle }}</h3>
+          <ul class="cards">
+            <li v-for="card in cards" :key="card.line" class="card" :class="`card-${card.kind}`">
+              <template v-if="card.kind === 'other'">
+                <p class="said" :lang="locale === 'en' ? undefined : 'en'">{{ card.line }}</p>
+              </template>
+              <template v-else>
+                <p class="card-head">{{ card.kind === 'agent' ? t.graduate.agentHead(card.name, card.program) : t.graduate.workflowHead(card.name) }}</p>
+                <dl>
+                  <div class="kept">
+                    <dt>{{ t.graduate.keptWord }}</dt>
+                    <dd>{{ card.kind === 'agent' ? t.graduate.agentKeeps : t.graduate.workflowKeeps(card.a, card.b) }}</dd>
+                  </div>
+                  <div class="left">
+                    <dt>{{ t.graduate.leftWord }}</dt>
+                    <dd>{{ card.kind === 'agent' ? t.graduate.agentLeaves(card.program) : t.graduate.workflowLeaves(card.b) }}</dd>
+                  </div>
+                </dl>
+              </template>
+            </li>
+          </ul>
+          <details class="fold printed">
+            <summary>{{ t.graduate.printed(printedCount) }}</summary>
+            <section v-for="g in groups" :key="g.kind" class="group" :class="`kind-${g.kind}`" :aria-labelledby="`loss-${g.kind}`">
               <h4 :id="`loss-${g.kind}`">
                 <span class="kind">{{ t.graduate.groups[g.kind] }}</span>
                 <span class="count">{{ g.lines.length }}</span>
@@ -184,7 +202,6 @@ onBeforeUnmount(() => {
           </details>
         </div>
       </div>
-
       <p class="honest">
         <RichText tag="span" :text="t.graduate.honest" />
         <a :href="site.docs.graduate">docs/graduate.md</a>
@@ -575,12 +592,72 @@ onBeforeUnmount(() => {
   display: block;
 }
 
-.rest {
-  margin-top: var(--space-2);
+/*
+ * The lost lines as cards: for each agent (and the workflow), what carries over beside what stays
+ * behind; the exact printed lines are one disclosure away.
+ */
+.cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0 0 var(--space-3);
+  padding: 0;
 }
 
-.rest > summary {
+.card {
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--koi);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+
+.card-head {
+  margin-bottom: 0.7rem;
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1;
+  font-weight: 650;
+  font-size: var(--step--1);
+}
+
+.card dl {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.card dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.card .kept dt {
+  color: var(--teal-ink);
+}
+
+.card .left dt {
+  color: var(--koi);
+}
+
+.card dd {
+  margin: 0.1rem 0 0;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.printed > summary {
   margin-bottom: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .group li {
