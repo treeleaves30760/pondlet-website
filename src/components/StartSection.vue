@@ -436,7 +436,8 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
     text-decoration: none;
     transition:
       background-color 0.2s ease,
-      color 0.2s ease;
+      color 0.2s ease,
+      scale 0.12s var(--ease);
   }
 
   .tab .n {
