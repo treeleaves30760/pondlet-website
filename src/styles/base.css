@@ -293,12 +293,10 @@ html:has(:target) :is(.section, .site-footer) {
 @keyframes heading-settle {
   from {
     translate: 0 0.45em;
-    opacity: 0.35;
   }
 
   to {
     translate: 0 0;
-    opacity: 1;
   }
 }
 
