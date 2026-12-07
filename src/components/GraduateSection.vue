@@ -98,15 +98,17 @@ onBeforeUnmount(() => {
               :words="{ roles: t.graduate.stays.roles, channels: t.graduate.stays.channels, wire: t.graduate.stays.wire, limits: t.graduate.stays.limits }"
               :limits="t.graduate.limits"
             />
-            <ol class="steps" :aria-hidden="!motion">
-              <li v-for="(label, i) in t.graduate.steps" :key="i" :class="{ now: motion && !done && phase === i, past: phase > i || done }">
-                <span class="step-n">{{ i + 1 }}</span>{{ label }}
-              </li>
-            </ol>
-            <figcaption class="still" :class="{ shown: done }" aria-live="polite">{{ done ? t.graduate.still : '' }}</figcaption>
-            <div class="stage-foot">
-              <p class="cmd-line"><code>{{ commands.graduate }}</code></p>
-              <button v-if="motion" type="button" class="again" @click="play">{{ t.graduate.replay }}</button>
+            <div class="stage-side">
+              <ol class="steps" :aria-hidden="!motion">
+                <li v-for="(label, i) in t.graduate.steps" :key="i" :class="{ now: motion && !done && phase === i, past: phase > i || done }">
+                  <span class="step-n">{{ i + 1 }}</span>{{ label }}
+                </li>
+              </ol>
+              <figcaption class="still" :class="{ shown: done }" aria-live="polite">{{ done ? t.graduate.still : '' }}</figcaption>
+              <div class="stage-foot">
+                <p class="cmd-line"><code>{{ commands.graduate }}</code></p>
+                <button v-if="motion" type="button" class="again" @click="play">{{ t.graduate.replay }}</button>
+              </div>
             </div>
           </figure>
         </div>
@@ -123,6 +125,7 @@ onBeforeUnmount(() => {
               <h4>{{ p.title }}</h4>
               <div class="pair">
                 <pre class="from"><span v-for="(l, j) in p.toml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
+                <span class="arrow" aria-hidden="true">→</span>
                 <pre class="to"><span v-for="(l, j) in p.yaml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
               </div>
             </li>
@@ -138,6 +141,16 @@ onBeforeUnmount(() => {
           </ul>
           <h3 class="why-title">{{ t.graduate.whyTitle }}</h3>
           <p class="why">{{ t.graduate.why }}</p>
+          <div class="details">
+            <details class="fold">
+              <summary>{{ t.graduate.output }}</summary>
+              <pre class="term"><span class="cmd">{{ commands.graduate }}</span>{{ '\n' }}<TermText :text="output" /></pre>
+            </details>
+            <details class="fold">
+              <summary>{{ t.graduate.file }}</summary>
+              <pre class="term"><TermText :text="capture('ktTerrarium')" /></pre>
+            </details>
+          </div>
         </div>
 
         <div class="losses">
@@ -172,17 +185,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="details">
-        <details class="fold">
-          <summary>{{ t.graduate.output }}</summary>
-          <pre class="term"><span class="cmd">{{ commands.graduate }}</span>{{ '\n' }}<TermText :text="output" /></pre>
-        </details>
-        <details class="fold">
-          <summary>{{ t.graduate.file }}</summary>
-          <pre class="term"><TermText :text="capture('ktTerrarium')" /></pre>
-        </details>
-      </div>
-
       <p class="honest">
         <RichText tag="span" :text="t.graduate.honest" />
         <a :href="site.docs.graduate">docs/graduate.md</a>
@@ -193,23 +195,80 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/*
+ * The case is the section's picture: wide, with its four steps, its caption and the command in a
+ * column beside it that runs exactly its height. Under it the six pairs of real lines, one row
+ * each, read left to right: what the team file said, an arrow, what the terrarium file says.
+ */
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-/* On a wide screen the case stays beside the six pairs while they scroll past. */
-.stage-col {
-  position: sticky;
-  top: calc(3.75rem + 1.2rem);
+  gap: var(--space-5);
 }
 
 .stage-figure {
   margin: 0;
   display: grid;
   gap: 0.9rem;
+}
+
+.stage-side {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+@media (min-width: 1100px) {
+  .stage-figure {
+    grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
+    gap: var(--space-4);
+    align-items: stretch;
+  }
+
+  .stage-side {
+    grid-template-rows: auto 1fr auto;
+    align-content: stretch;
+    padding-block: var(--space-2);
+  }
+
+  .stage-side .steps {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .stage-side .steps li {
+    padding: 0.55rem 0 0.55rem 0.9rem;
+    border-top: 0;
+    border-left: 3px solid var(--line);
+    font-size: var(--step-0);
+  }
+
+  .stage-side .steps li.past {
+    border-left-color: color-mix(in oklab, var(--teal) 45%, var(--line));
+  }
+
+  .stage-side .steps li.now {
+    border-left-color: var(--teal);
+  }
+
+  .stage-side .step-n {
+    margin-right: 0.6rem;
+  }
+
+  .stage-side .still {
+    align-self: center;
+  }
+
+  .map ol li {
+    display: grid;
+    grid-template-columns: minmax(11rem, 0.42fr) minmax(0, 2fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .map h4 {
+    padding-top: 0.55rem;
+    font-size: var(--step-0);
+  }
 }
 
 .steps {
@@ -320,7 +379,7 @@ onBeforeUnmount(() => {
 
 .pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr);
   gap: 0;
   border-radius: 8px;
   overflow: hidden;
@@ -342,6 +401,14 @@ onBeforeUnmount(() => {
 .pair .from {
   background: var(--surface);
   color: var(--ink-2);
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--teal-ink);
+  font-weight: 700;
 }
 
 .pair .to {
@@ -396,9 +463,16 @@ onBeforeUnmount(() => {
   animation-delay: 1.25s;
 }
 
+/* In Chinese each lost line carries its gloss above the captured words: that column is wider. */
+@media (min-width: 1100px) {
+  .after:lang(zh) {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  }
+}
+
 .after {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-4);
   margin-top: var(--space-5);
   align-items: start;
@@ -540,13 +614,8 @@ details .term {
 }
 
 @media (max-width: 1099px) {
-  .top,
   .after {
     grid-template-columns: 1fr;
-  }
-
-  .stage-col {
-    position: static;
   }
 }
 
@@ -564,6 +633,10 @@ details .term {
   .pair .to {
     border-left: 0;
     border-top: 3px solid var(--teal);
+  }
+
+  .arrow {
+    display: none;
   }
 
 }
