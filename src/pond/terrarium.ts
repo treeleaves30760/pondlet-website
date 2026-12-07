@@ -141,6 +141,8 @@ export interface Label {
   h: number
   /** Font size in picture units. */
   size: number
+  /** What it names (a role's outline, a pad), when the label had to stand off from it: a leader is drawn. */
+  leader?: Point
 }
 
 const textWidth = (s: string, size: number) => s.length * 0.6 * size
@@ -195,11 +197,43 @@ export function overlap(a: Pick<Label, 'x' | 'y' | 'w' | 'h'>, b: Pick<Label, 'x
 }
 
 /**
+ * The boxes on the screen that the outlines and the pads cover (each disc of a koi's outline and
+ * each pad, projected onto the floor and boxed). Labels keep clear of all of them, the outline
+ * or pad a label names included, so the label never hides what it names.
+ */
+export function floorShapes(plan: Formation, fish: FloorFish[]): Array<Pick<Label, 'x' | 'y' | 'w' | 'h'>> {
+  const boxOf = (cx: number, cy: number, r: number) => {
+    const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => at(cx + Math.cos((i * Math.PI) / 4) * r, cy + Math.sin((i * Math.PI) / 4) * r))
+    const xs = pts.map((p) => p.x)
+    const ys = pts.map((p) => p.y)
+    const x0 = Math.min(...xs)
+    const y0 = Math.min(...ys)
+    return { x: (x0 + Math.max(...xs)) / 2, y: (y0 + Math.max(...ys)) / 2, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 }
+  }
+  const out: Array<Pick<Label, 'x' | 'y' | 'w' | 'h'>> = []
+  for (const f of fish) {
+    const n = f.spine.length - 1
+    f.spine.forEach((p, i) => {
+      const s = i / Math.max(n, 1)
+      // The outline: the body, wider where the pectoral fins reach; the tail past the last point.
+      out.push(boxOf(p.x, p.y, f.width * (s > 0.1 && s < 0.45 ? 2.2 : 1.1)))
+    })
+    const a = f.spine[n] as Point
+    const b = f.spine[n - 1] ?? a
+    const len = Math.hypot(a.x - b.x, a.y - b.y) || 1
+    out.push(boxOf(a.x + ((a.x - b.x) / len) * f.width * 1.6, a.y + ((a.y - b.y) / len) * f.width * 1.6, f.width * 1.4))
+  }
+  for (const pad of plan.pads) out.push(boxOf(pad.x, pad.y, pad.r))
+  return out
+}
+
+/**
  * Every label of the finished picture, placed by rule: the limits on the plinth; the wire's
- * word under the wire's middle (else on it, or over it); each role on its outline (just under
- * its middle when there is room, else over it, beside it or further out); each channel above
- * its pad (else below or beside). Each label takes the first of its places that keeps it inside the
- * case and clear of every label placed before it; if none does, the one that overlaps least.
+ * word under the wire's middle (else on it, or over it); each role beside its outline (under it
+ * when there is room, else over it, beside it or further out); each channel above its pad (else
+ * below or beside). Each label takes the first of its places that keeps it inside the case and
+ * clear of every label placed before it and of every outline and pad; if none does, the one
+ * that overlaps least.
  */
 export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: string }, limits: string, min: number): Label[] {
   const pl = plinthFor(limits, min)
@@ -216,19 +250,41 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
     },
   ]
   const gap = 5 * (sizeOf('name', min) / SIZE.name)
+  const shapes = floorShapes(plan, fish)
+  // The glass's front edges are lines a label must not sit on either.
+  const t = sizeOf('name', min) * 0.3
+  const edges = [
+    { x: (corners.fl.x + corners.fr.x) / 2, y: corners.fl.y - ROOM, w: corners.fr.x - corners.fl.x, h: t },
+    { x: corners.fl.x, y: corners.fl.y - ROOM / 2, w: t, h: ROOM },
+    { x: corners.fr.x, y: corners.fr.y - ROOM / 2, w: t, h: ROOM },
+  ]
   const put = (base: Omit<Label, 'x' | 'y'>, anchor: Point, offsets: Array<[number, number]>) => {
     let best: Label | null = null
     let bestCost = Infinity
-    for (const [dx, dy] of offsets) {
+    // Further rings of places, for when the near ones are all taken.
+    const all = [...offsets, ...[1.6, 2.4, 3.4].flatMap((m) => offsets.map(([dx, dy]) => [dx * m, dy * m] as [number, number]))]
+    for (const [dx, dy] of all) {
       const l = { ...base, x: anchor.x + dx, y: anchor.y + dy }
-      const cost = placed.reduce((n, o) => n + overlap(l, o, gap), 0) + (insideCase(l) ? 0 : 1e6)
+      // A label belongs on the floor with its thing: one that would float up in the case's air
+      // (wholly above the floor's back edge) costs as much as a large overlap.
+      const air = Math.max(0, corners.bl.y - (l.y + l.h / 2))
+      const cost =
+        (placed.reduce((n, o) => n + overlap(l, o, gap), 0) + shapes.reduce((n, o) => n + overlap(l, o, 1), 0) + edges.reduce((n, o) => n + overlap(l, o, 2), 0)) * 1e3 +
+        air * 60 +
+        // Near its thing: among clear places, the closest.
+        Math.hypot(dx, dy) * 30 +
+        (insideCase(l) ? 0 : 1e6)
       if (cost < bestCost) {
         best = l
         bestCost = cost
       }
       if (cost === 0) break
     }
-    if (best) placed.push(best)
+    if (best) {
+      // Far from its thing (more than two label heights): a leader joins them.
+      if (best.kind !== 'wire' && Math.hypot(best.x - anchor.x, best.y - anchor.y) > best.h * 2.2) best.leader = anchor
+      placed.push(best)
+    }
   }
 
   const wire = wireOf(plan, fish)
@@ -247,7 +303,8 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
     const p = at(f.centre.x, f.centre.y)
     const size = sizeOf('name', min)
     const k = size / SIZE.name
-    const w = textWidth(f.name, size) + 36 * k
+    // The pill's padding shrinks when the labels are set large (a narrow screen).
+    const w = textWidth(f.name, size) + (min > SIZE.name ? 14 : 36) * k
     const h = 30 * k
     const side = w / 2 + 30 * k
     put({ kind: 'name', text: f.name, lines: [f.name], w, h, size }, p, [
@@ -269,7 +326,8 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
     const size = sizeOf('pad', min)
     const k = size / SIZE.pad
     const text = `#${pad.channel}`
-    const w = textWidth(text, size) + 6 * k
+    // Room for a pill round it, should it have to stand off from its pad.
+    const w = textWidth(text, size) + size * 0.8
     const h = size * 1.1
     const above = -16 * k - size * 0.35
     put({ kind: 'pad', text, lines: [text], w, h, size }, p, [

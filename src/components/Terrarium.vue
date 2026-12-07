@@ -141,11 +141,27 @@ onBeforeUnmount(() => resize?.disconnect())
 
     <!-- What stays, named on the things: roles on the outlines, channels on the pads. -->
     <g class="names">
+      <!-- A label that had to stand off from what it names is joined to it. -->
+      <template v-for="l in [...nameLabels, ...padLabels]" :key="`ld-${l.text}`">
+        <path
+          v-if="l.leader"
+          class="label-leader under"
+          :d="`M${pt(l.leader)}L${pt({ x: Math.max(l.x - l.w / 2, Math.min(l.x + l.w / 2, l.leader.x)), y: Math.max(l.y - l.h / 2, Math.min(l.y + l.h / 2, l.leader.y)) })}`"
+          :opacity="namedAt(l.kind === 'name' ? 0 : 1, time)"
+        />
+        <path
+          v-if="l.leader"
+          class="label-leader"
+          :d="`M${pt(l.leader)}L${pt({ x: Math.max(l.x - l.w / 2, Math.min(l.x + l.w / 2, l.leader.x)), y: Math.max(l.y - l.h / 2, Math.min(l.y + l.h / 2, l.leader.y)) })}`"
+          :opacity="namedAt(l.kind === 'name' ? 0 : 1, time)"
+        />
+      </template>
       <g v-for="l in nameLabels" :key="`n-${l.text}`" :opacity="namedAt(0, time)">
         <rect :x="(l.x - l.w / 2).toFixed(1)" :y="(l.y - l.h / 2).toFixed(1)" :width="l.w.toFixed(1)" :height="l.h.toFixed(1)" :rx="(l.h / 2).toFixed(1)" />
         <text text-anchor="middle" :x="l.x.toFixed(1)" :y="(l.y + l.size * 0.3).toFixed(1)" :font-size="l.size.toFixed(1)">{{ l.text }}</text>
       </g>
       <g v-for="l in padLabels" :key="`p-${l.text}`" :opacity="namedAt(1, time)">
+        <rect v-if="l.leader" :x="(l.x - l.w / 2 - l.size * 0.35).toFixed(1)" :y="(l.y - l.h / 2 - l.size * 0.1).toFixed(1)" :width="(l.w + l.size * 0.7).toFixed(1)" :height="(l.h + l.size * 0.2).toFixed(1)" :rx="((l.h + l.size * 0.2) / 2).toFixed(1)" />
         <text text-anchor="middle" class="pad-name" :x="l.x.toFixed(1)" :y="(l.y + l.size * 0.35).toFixed(1)" :font-size="l.size.toFixed(1)">{{ l.text }}</text>
       </g>
       <g v-if="wireLabel" :opacity="namedAt(2, time)">
@@ -274,6 +290,19 @@ onBeforeUnmount(() => resize?.disconnect())
   stroke: #f2fbf8;
   stroke-width: 3;
   stroke-dasharray: 8 7;
+}
+
+/* Leaders: a fine light line from a label to its thing. */
+.label-leader {
+  fill: none;
+  stroke: rgb(238 245 241 / 0.75);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.label-leader.under {
+  stroke: rgb(6 26 24 / 0.7);
+  stroke-width: 3.5;
 }
 
 .names rect {
