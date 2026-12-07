@@ -288,6 +288,16 @@ describe('dist', () => {
     assert.match(headers, /^\/404\.html\n {2}X-Robots-Tag: noindex$/m)
   })
 
+  /** Pages serves the nearest 404.html up the tree, so a missing /zh-tw/ path gets this one. */
+  it('a missing path under /zh-tw/ gets the Chinese 404, not indexed', async () => {
+    const html = await read('zh-tw/404.html')
+    assert.match(html, /<html lang="zh-Hant-TW">/)
+    assert.match(html, /<meta name="robots" content="noindex">/)
+    assert.match(html, /<h1>這一頁游走了。<\/h1>/)
+    for (const page of pages) assert.ok(html.includes(`href="${page.path}"`), page.path)
+    assert.match(await read('_headers'), /^\/zh-tw\/404\.html\n {2}X-Robots-Tag: noindex$/m)
+  })
+
   it('ships the fonts, the images, the headers and the 404 page', async () => {
     const files = await listFiles(dist)
     for (const need of ['_headers', '404.html', '404.css', 'favicon.svg', 'og.png', 'og-zh-tw.png', 'robots.txt', 'sitemap.xml']) assert.ok(files.includes(need), need)

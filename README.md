@@ -163,12 +163,13 @@ A local file server does not implement Cloudflare's `_headers` or 404 routing, s
       HTML; `no-transform` in `_headers` does that, and `test/dist.test.mjs` refuses it.
 - [ ] A file under `/assets/` returns `Cache-Control: public, max-age=31536000, immutable`.
 - [ ] An unknown URL (for example `/does-not-exist`) returns **404** with the styled 404 page,
-      not the home page with `200`.
+      not the home page with `200`; one under `/zh-tw/` (`/zh-tw/does-not-exist`) returns **404**
+      with the Chinese one.
 - [ ] `/sitemap.xml` and `/robots.txt` return `200`; the sitemap lists both pages.
 - [ ] The browser console shows no CSP violation on either page, in both themes.
 - [ ] The page works at desktop and phone widths, with JavaScript disabled, and with reduced
-      motion; the copy buttons copy the exact commands; the language switch goes to the other
-      page.
+      motion; the copy buttons copy the exact commands; the language switch goes to the same
+      section of the other page.
 - [ ] The documentation links open pages of <https://treeleaves30760.github.io/pondlet/> (that
       site is deployed separately; until it is, they return 404).
 - [ ] The link preview shows the title, description and the right social image for each

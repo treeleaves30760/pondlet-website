@@ -110,6 +110,18 @@ p {
   text-wrap: pretty;
 }
 
+/* Chinese: no Latin tracking, a CJK face first, and no break inside a word. */
+:lang(zh) h1,
+:lang(zh) p {
+  letter-spacing: 0;
+  word-break: keep-all;
+  line-break: strict;
+}
+
+html:lang(zh) body {
+  font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', 'Recursive Pond', sans-serif;
+}
+
 p {
   margin: 0.4rem 0;
   color: var(--ink-2);

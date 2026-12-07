@@ -44,5 +44,10 @@
 /robots.txt
   Cache-Control: public, max-age=3600
 
+# Cloudflare Pages answers an unknown path with the nearest 404.html up the tree: /zh-tw/... gets the
+# Chinese one.
 /404.html
+  X-Robots-Tag: noindex
+
+/zh-tw/404.html
   X-Robots-Tag: noindex
