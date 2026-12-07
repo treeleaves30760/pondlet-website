@@ -6,8 +6,8 @@ is deployed.
 
 ## Now
 
-Round 10 is accepted and on `main`: the third review's defects and what round 9 left (see
-STATE.md, "Round 10"). `npm run build && npm run shots -- --out
+Round 11 (branch `wp/art-11`) is waiting for review: art direction below the first screen,
+the third review's advice in its order (see STATE.md, "Round 11"). Round 10 is on `main`. `npm run build && npm run shots -- --out
 review/round-<n> --full` makes the stills (joined screen by screen); `--walk --widths 360` the
 phone walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the frame sequences.
 
@@ -15,7 +15,7 @@ phone walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the 
 
 | Step | What |
 |---|---|
-| 1 | The label rule in motion: the hero replay still breaks it in 0.1–2.2 % of frames (longest run 1 s, zh at 360); `test/tags.test.ts` holds that level as a ceiling (2.5 %, 60 frames). Bring it to 0 and make the test strict |
+| 1 | The label rule in motion: the hero replay still breaks it in 0.1–2.2 % of frames (longest run 1 s, zh at 360); `test/tags.test.ts` holds that level as a ceiling (2.5 %, 60 frames). Tuning moves breaches rather than removing them (round 11). Decide first: a tag with nowhere clear to go fades out until it has a place, or tags dock in fixed places joined to their fish by a line; then make the test strict |
 | 2 | The glass case on a phone: labels stand on posts above the case because the floor is too small for 11 px labels beside every thing; consider a larger phone drawing of the floor alone after the lid closes |
 | 3 | Page height at 1440: 14,1xx px against a target of about 11,100 (a fifth below 13,900). The cut needs a content decision (see STATE, weak parts): the Screens TUI at a capped size, or the graduation's line pairs and the Start outputs behind disclosures |
 | 4 | When the owner decides: a capture of a real Codex team for the site, and the neutral capture folder; then the stand-in note can go where it no longer holds |

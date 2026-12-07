@@ -5,6 +5,74 @@ and reworked after each. Internal review rounds 3 to 8 were kept in `review/` (s
 frames and contact sheets; not in the repository: `npm run shots` makes them again). Not
 deployed. Captures and facts are from pondlet at c6a3950.
 
+## Round 11 (2026-12-08, branch wp/art-11): art direction below the hero
+
+Three outside reviews (about 6.3, 6.3 and 6.4 of 10) agreed: the idea and the first screen are
+strong, what lies below the first screen is not yet. This round works through the third review's
+advice in its order. Evidence: `review/round-11/` (git-ignored): `stills/` (joined full pages,
+360, 768, 1440, 2560, both languages and themes), `phone/walk-*`, `delivery/` (the scene scrolled
+forwards, backwards and by anchor, at 1440 and 360; reduced-motion and no-script stills),
+`stepper/` (the eight steps; keyboard, deep link and no-script log), `replay/` (hero replay sheets
+and the in-browser box check), `life/` (a heading arriving), `work/` (graduation before and after).
+
+1. **Delivery, a pinned scene.** The scene is pinned (`position: sticky`, native scrolling,
+   nothing captured) for three screens of scrolling, and plays four beats, each beat's words over
+   the water beside it (below it on a narrow screen, on the bank's own colour): the agent works
+   while two messages wait; it says idle and the quiet of 800 ms runs out (a closing ring); the
+   two become one message, each part under its header; the text goes into the agent's prompt at
+   once; Enter only once the text shows, the fish works, "delivered". The scene is a function of
+   the scroll position (`pond/delivery.ts`), so backwards plays backwards and a jump by link lands
+   on the right frame (checked: #graduate, then #delivery, then the middle). Under reduced
+   motion or without script, CSS shows four still pictures with their words. `test/delivery.test.ts`
+   holds the choreography to pondlet's delivery rule (docs/concepts.md) and the labels to 12 px.
+   The empty band at 1440 and 2560 is gone (the scene fills the pinned screen).
+2. **Graduation.** The case is the section's picture, with its steps, caption and command in a
+   column of exactly its height; the six pairs are full-width rows (team file, arrow, terrarium
+   file); the lower block is two columns. Measured at 1440 and 2560, both languages: columns of
+   a row end within 79-90 px (a tenth of a screen is 90 and 144), no empty band over 110 / 162 px
+   (a quarter is 225 / 360). Phone and 768 checked.
+3. **Try it, one terminal.** One window: a rail of tabs 01-08 and the step beside it (sentence,
+   commands with Copy, the captured output, a link on to the next step). The tabs are links to
+   each step's anchor, so `#step-run` works before the section hydrates (CSS `:target`);
+   hydrated, the tabs pattern (arrows, Home, End, roving focus) and the address follow without a
+   jump. Without script all eight steps stand in order. Test: the prerendered tabs and panels.
+   Also found and fixed: a page opened at a place landed up to 970 px off before this round
+   (sections not yet drawn counted at an estimate); it is now laid out whole when the address
+   names a place, and every section link lands (checked at 1440 and 360, both languages).
+4. **One language per page.** The messages are a chunk per language, loaded before render and
+   hydration (a router guard). Entry script 82.5 -> 67.0 KB gzipped; budget back to 80 KB; a
+   test keeps both languages out of the entry. The obsolete "Decided against" entry for this
+   split was removed from the roadmap: it said the split was not worth a second page component,
+   and it needed none.
+5. **Light theme.** Three kinds of surface, one rule each: water (first screen, delivery, footer)
+   deep green in both themes, meeting the ground at a shore; ground; screens (every terminal,
+   code block, captured page, the Try-it window, both sides of the graduation's pairs, the team
+   file) dark in both themes with one edge, radius and shadow (`--screen-*` tokens). Contrast,
+   whole page laid out, both themes, computed colours: no failure of the site's own on the ground.
+   Text over the water was checked by pixels as far as that method holds (it cannot judge text
+   that wraps inline), and by Lighthouse on the first screen. Lighthouse reports no contrast
+   failure now; the captured TUI frame's own greys are unchanged (they sit in a section
+   Lighthouse does not reach).
+6. **Labels in motion: not done.** Still the ceiling of round 10. Fitting the working fish's loop
+   to the clear water removed the Chinese 360 crossings (128 bad frames to 39) but moved others
+   (English 1440 went from 44 to 144, over the ceiling): the motion is chaotic, and tuning moves
+   breaches rather than removing them. A true zero needs a rule that makes overlap impossible:
+   either a tag with nowhere clear to go fades out until it has a place (a state label is then
+   briefly missing), or tags dock in fixed places joined to their fish by a line. Both change what
+   the hero shows; that is a design decision. `TAGS_DEBUG="zh-TW 360"` lists every breach.
+7. **Life.** As the koi above a heading reaches the end of its line, a thin ring spreads and the
+   heading settles (moves only, never fades: a fading heading was below AA for its first frames).
+   Buttons, tabs, Copy, Again and Next lift a pixel under the pointer and give when pressed; a
+   disclosure's mark turns. CSS only, transforms only, off under reduced motion. The pond already
+   answers the pointer (a ring; only an idle fish turns to look).
+
+Gate: lint and typecheck clean; unit tests 13 files / 166 passed; build; built site 33 / 33.
+Gzipped: entry 67.0 KB (80), largest later script 9.1 KB (20), stylesheet 19.4 KB (24), HTML
+61.9 / 66.6 KB (80). Lighthouse 12.8.2
+mobile, two runs each, same machine, before (main f47a767) -> after: en 93/93 -> 94/94, zh 87/89
+-> 91/87; TBT en 10-30 -> 40-50 ms, zh 180-220 -> 50-220 ms; accessibility 97 -> 100; CLS 0.
+Cold throttled load: CLS en 1440 0.0022 -> 0.0022, zh 1440 0.0006 -> 0.0006, 360 0 -> 0.
+
 ## Round 10 (2026-12-07/08, branch wp/defects): the defects of round 9 and the third juror
 
 Evidence: `review/round-10/` (PNGs are git-ignored, as every round's): `stills/` (sections and
@@ -134,19 +202,20 @@ Sections, in order (`src/pages/HomePage.vue`):
    lines hang at their own indentation), a still pond, a legend, the real `pondlet check`. Five
    words are lit once each while the section is on screen (bar and background on the lines;
    nothing is dimmed). On a phone the pond is pinned while the words and the file scroll.
-3. **It types for you, at the right moment** — drawn first: a message waits at the bank while
-   its fish works, and goes in once the fish is idle; the four steps light in time. Then the
-   five states as small looping pictures of their behaviour, the table under them as reference,
-   and the message headers. CSS only; this section is never hydrated.
+3. **It types for you, at the right moment** — the page's second set piece: a scene pinned for
+   three screens of scrolling, four beats (wait, with the 800 ms of quiet; gather; type in one go;
+   confirm), each beat's words beside it; under reduced motion or without script, four stills.
+   Then the five states as small looping pictures of their behaviour, the table under them as
+   reference, and the message headers. Hydrated when it comes near.
 4. **Watch it in a terminal, or in a browser tab** — `pondlet page` (developer selected, its
    terminal full, inbox filled), light and phone as a set; `pondlet tui` as coloured text; the
    dashboard template with the digest and changes mods (a real `git status`: one file
    modified, one new); layouts and mods.
-5. **Try it today, from source** — eight steps with real output and copy buttons: build, go to
-   your project, init, check, up, run, watch (`pondlet tui` and `pondlet page`, each in its own
-   terminal), down.
-6. **When the team outgrows the pond** — a tall glass case with a lid, sticky beside six pairs
-   of real lines (`pondlet.toml` against the `terrarium.yaml` pondlet wrote). Four numbered
+5. **Try it today, from source** — one terminal window whose eight steps are tabs (build, go to
+   your project, init, check, up, run, watch, down), each with its commands, Copy and the real
+   output, and a link on to the next; without script, all eight in order.
+6. **When the team outgrows the pond** — a tall glass case with a lid, the section's picture,
+   then six rows of real lines (`pondlet.toml`, an arrow, the `terrarium.yaml` pondlet wrote). Four numbered
    steps light in turn: seen from above; tipped into the case; the agent CLIs leave (koi become
    empty outlines, their name tags stay); the lid closes, and the glass names what stays
    (roles, channels, wire, limits). The four "lost" lines in full, the other ten behind a
