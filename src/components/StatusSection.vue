@@ -18,7 +18,13 @@ const { t } = useI18n()
         <div class="stack">
           <div class="tried">
             <h3>{{ t.status.triedTitle }}</h3>
-            <RichText :text="t.status.tried" />
+            <!-- Three short parts, each with its own small label: what ran, what has not been seen, the rule about Enter. -->
+            <dl class="tried-parts">
+              <div v-for="part in t.status.tried" :key="part.label" class="part">
+                <dt>{{ part.label }}</dt>
+                <RichText tag="dd" :text="part.text" />
+              </div>
+            </dl>
           </div>
           <div class="col built">
             <h3>{{ t.status.builtTitle }}</h3>
@@ -62,8 +68,34 @@ const { t } = useI18n()
   font-size: var(--step-1);
 }
 
-.tried :deep(p) {
+.tried-parts {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.part {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.part + .part {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.part dt {
+  font-size: var(--step--1);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--teal-ink);
+}
+
+.part dd {
+  margin: 0;
   line-height: 1.6;
+  max-width: 40em;
+  text-wrap: pretty;
 }
 
 .cols {

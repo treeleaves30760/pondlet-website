@@ -102,6 +102,12 @@ h1 {
   font-size: clamp(1.8rem, 1.2rem + 3vw, 2.8rem);
   margin: 0 0 0.75rem;
   line-height: 1.1;
+  /* Never a last line of one word ("swum / off."): the lines are balanced. */
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 p {

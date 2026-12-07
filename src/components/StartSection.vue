@@ -32,7 +32,9 @@ const blocks: Record<string, Block[]> = {
   down: [{ cmds: [commands.down], out: 'down' }],
 }
 
-const canCopy = ref(false)
+// Drawn from the start (the section hydrates on the first click or focus in it, and Vue replays
+// that click, so the first press of Copy copies); hidden after mount where there is no clipboard.
+const canCopy = ref(true)
 const copied = ref<string | null>(null)
 onMounted(() => {
   canCopy.value = typeof navigator !== 'undefined' && Boolean(navigator.clipboard)
@@ -68,25 +70,30 @@ async function copy(id: string, text: string) {
           </div>
           <div class="blocks">
             <div v-for="(b, k) in blocks[s.id] ?? []" :key="k" class="block" :class="{ table: b.table }">
-              <pre
-                class="term"
-                :tabindex="b.table ? 0 : undefined"
-                :role="b.table ? 'region' : undefined"
-                :aria-label="b.table ? t.start.outputOf(b.cmds.join(' && ')) : undefined"
-              ><template v-for="(c, j) in b.cmds" :key="j"><span class="cmd">{{ c }}</span>{{ j < b.cmds.length - 1 || (b.out && !b.fold) ? '\n' : '' }}</template><template v-if="b.out && !b.fold"><TermText :text="capture(b.out)" /></template></pre>
-              <details v-if="b.out && b.fold" class="out">
+              <!-- The pane: the block and, in its top-right corner, its Copy button. Long lines scroll sideways inside it. -->
+              <div class="pane">
+                <pre
+                  class="term"
+                  tabindex="0"
+                  role="region"
+                  :aria-label="b.out && !b.fold ? t.start.outputOf(b.cmds.join(' && ')) : b.cmds.join(' && ')"
+                ><template v-for="(c, j) in b.cmds" :key="j"><span class="cmd">{{ c }}</span>{{ j < b.cmds.length - 1 || (b.out && !b.fold) ? '\n' : '' }}</template><template v-if="b.out && !b.fold"><TermText :text="capture(b.out)" /></template></pre>
+                <button
+                  v-if="canCopy"
+                  type="button"
+                  class="copy"
+                  :aria-label="`${t.start.copy}: ${b.cmds.join(' && ')}`"
+                  @click="copy(`${s.id}-${k}`, b.cmds.join('\n'))"
+                >
+                  <span aria-live="polite">{{ copied === `${s.id}-${k}` ? t.start.copied : t.start.copy }}</span>
+                </button>
+              </div>
+              <details v-if="b.out && b.fold" class="fold out">
                 <summary>{{ t.start.output(capture(b.out).split('\n').length) }}</summary>
-                <pre class="term"><TermText :text="capture(b.out)" /></pre>
+                <div class="pane">
+                  <pre class="term" tabindex="0" role="region" :aria-label="t.start.outputOf(b.cmds.join(' && '))"><TermText :text="capture(b.out)" /></pre>
+                </div>
               </details>
-              <button
-                v-if="canCopy"
-                type="button"
-                class="copy"
-                :aria-label="`${t.start.copy}: ${b.cmds.join(' && ')}`"
-                @click="copy(`${s.id}-${k}`, b.cmds.join('\n'))"
-              >
-                <span aria-live="polite">{{ copied === `${s.id}-${k}` ? t.start.copied : t.start.copy }}</span>
-              </button>
             </div>
           </div>
         </li>
@@ -156,11 +163,44 @@ async function copy(id: string, text: string) {
   min-width: 0;
 }
 
-/* Commands and short outputs wrap: nothing is cut at the edge. Room on the right for Copy. */
-.block:not(.table) .term {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/*
+ * A block keeps its lines whole: a command or a path is never broken inside a word. A line
+ * wider than the block scrolls sideways inside it, and shows that it does: the right edge fades
+ * while there is more (following the block's own scroll), and the scrollbar is drawn.
+ * The Copy button sits in the block's top-right corner at every width; the first line keeps
+ * clear of it (room on the right on a wide screen, a strip above the text on a narrow one).
+ */
+.pane {
+  position: relative;
+  min-width: 0;
+  timeline-scope: --out;
+}
+
+.pane .term {
+  white-space: pre;
+  overflow-x: auto;
+  scroll-timeline: --out inline;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--term-fg) 45%, transparent) transparent;
+}
+
+.block > .pane .term {
   padding-right: 5.5rem;
+}
+
+.pane::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3rem;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, rgb(13 29 28 / 0), var(--term-bg) 85%);
+  pointer-events: none;
+  opacity: 0;
+  animation: start-more linear both;
+  animation-timeline: --out;
 }
 
 .out summary {
@@ -170,37 +210,6 @@ async function copy(id: string, text: string) {
   color: var(--ink-2);
   font-size: var(--step--1);
   cursor: pointer;
-}
-
-.out .term {
-  padding-right: 1.15rem;
-}
-
-/*
- * A table that is wider than its block fades at the right edge while there is more to see.
- * The fade follows the block's own scroll; where the block does not scroll it is not drawn.
- */
-.block.table {
-  timeline-scope: --out;
-}
-
-.block.table .term {
-  scroll-timeline: --out inline;
-}
-
-.block.table::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 2.5rem;
-  border-radius: 0 12px 12px 0;
-  background: linear-gradient(90deg, transparent, var(--term-bg));
-  pointer-events: none;
-  opacity: 0;
-  animation: start-more linear both;
-  animation-timeline: --out;
 }
 
 @keyframes start-more {
@@ -214,6 +223,7 @@ async function copy(id: string, text: string) {
 
 .copy {
   position: absolute;
+  z-index: 1;
   top: 0.55rem;
   right: 0.55rem;
   min-height: 2.2rem;
@@ -236,21 +246,6 @@ async function copy(id: string, text: string) {
   margin-top: var(--space-3);
   max-width: 50em;
   color: var(--ink-2);
-}
-
-/* The asterisk stays small in the line; its hit area is 44 x 44 px around it. */
-.fn {
-  position: relative;
-}
-
-.fn::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
 }
 
 .note {
@@ -278,32 +273,25 @@ async function copy(id: string, text: string) {
   }
 }
 
-@media (max-width: 640px) {
-  /* The copy button goes under the block, where it covers nothing. */
-  .block {
-    display: grid;
-  }
-
-  .block .copy {
-    position: static;
-    justify-self: end;
-    margin-top: 0.45rem;
-    min-height: 2.75rem;
-  }
-
-  .block:not(.table) .term {
+/* Narrow: the button keeps the corner, and the text starts under it, in a strip of its own. */
+@media (max-width: 899px) {
+  .block > .pane .term {
+    padding-top: 3.3rem;
     padding-right: 1.15rem;
   }
 
-  .block.table::after {
-    bottom: 3.2rem;
+  .copy {
+    top: 0.4rem;
+    right: 0.4rem;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
   }
 }
 
-/* Without scroll-linked animation, a table fades where it is known to scroll: on a phone. */
+/* Without scroll-linked animation, a block fades where it is known to scroll: on a phone. */
 @supports not (animation-timeline: scroll()) {
   @media (max-width: 640px) {
-    .block.table::after {
+    .pane::after {
       opacity: 1;
     }
   }

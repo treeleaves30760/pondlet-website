@@ -65,10 +65,11 @@
   --conductor: #6f7d78;
 
   /* Type. */
-  --font-sans: 'Recursive Pond', 'Noto TC Pond', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-zh: 'Recursive Pond', 'Noto TC Pond', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  /* Each Recursive is followed by a local face fitted to its metrics (fonts.css), so the swap moves nothing. */
+  --font-sans: 'Recursive Pond', 'Recursive Fallback', 'Noto TC Pond', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-zh: 'Recursive Pond', 'Recursive Fallback', 'Noto TC Pond', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
   /* Chinese inside code-set labels (pond tags, tile names) comes from the page's own face. */
-  --font-code: 'Recursive Pond', 'Noto TC Pond', ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'PingFang TC', 'Microsoft JhengHei', monospace;
+  --font-code: 'Recursive Pond', 'Recursive Mono Fallback', 'Noto TC Pond', ui-monospace, 'Cascadia Mono', Consolas, Menlo, 'PingFang TC', 'Microsoft JhengHei', monospace;
   --font-term: ui-monospace, 'Cascadia Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
 
   /* The root grows a little on very wide screens, so a 2560 px window reads at a normal distance. */

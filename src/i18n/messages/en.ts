@@ -286,8 +286,21 @@ export const en = {
       '`pondlet graduate --to kt`',
     ],
     triedTitle: 'Tried with a real agent CLI',
-    tried:
-      'On 5 December 2026 pondlet ran with the real Codex CLI, versions 0.171.0 and 0.174.0, on Windows: a two-agent team whose team file says `run = ["codex"]` started, and each message was typed, submitted and answered as asked, with and without Codex hooks. pondlet starts Codex with its update prompt turned off for that run. Not yet seen with a real agent: a briefing, `pondlet report` called by Codex itself, a wire, a workflow run. No other real agent CLI has been tried, and nothing has run on Linux or macOS. An earlier build pressed Enter without checking the screen, and that Enter once answered a real prompt; now Enter waits until the screen shows the text, and an agent whose hooks have said nothing for 30 s is shown as not ready.',
+    // Three short parts: what ran; what has not been seen with a real agent; the rule about Enter.
+    tried: [
+      {
+        label: 'What ran',
+        text: 'On 5 December 2026 pondlet ran with the real Codex CLI, versions 0.171.0 and 0.174.0, on Windows: a two-agent team whose team file says `run = ["codex"]` started, and each message was typed, submitted and answered as asked, with and without Codex hooks. pondlet starts Codex with its update prompt turned off for that run.',
+      },
+      {
+        label: 'Not yet seen',
+        text: 'Not yet seen with a real agent: a briefing, `pondlet report` called by Codex itself, a wire, a workflow run. No other real agent CLI has been tried, and nothing has run on Linux or macOS.',
+      },
+      {
+        label: 'Why Enter waits',
+        text: 'An earlier build pressed Enter without checking the screen, and that Enter once answered a real prompt; now Enter waits until the screen shows the text, and an agent whose hooks have said nothing for 30 s is shown as not ready.',
+      },
+    ],
     notYetTitle: 'Not yet',
     notYet: [
       'Claude Code, Gemini CLI and the other CLIs with pondlet: checked only against stand-ins that follow each one’s documentation',

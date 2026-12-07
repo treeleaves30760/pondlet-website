@@ -19,10 +19,14 @@ import type { AgentState } from '@/pond/sim'
 const { t } = useI18n()
 const team = readTeam(reviewTeam)
 
-/** Without script or motion the page shows the last chapter, finished: every behaviour at once. */
-const chapterIndex = ref(chapters.length - 1)
-const stepIndex = ref((chapters[chapters.length - 1] as Chapter).steps.length - 1)
-const states = ref<Record<string, AgentState>>(endStates(chapters[chapters.length - 1] as Chapter))
+/**
+ * The prerendered page is the state the replay starts in: chapter 1, shown whole (it is one
+ * moment). With motion the replay then plays on from there, so the first paint never swaps
+ * chapters; without script or motion the visitor steps through the chapters from here.
+ */
+const chapterIndex = ref(0)
+const stepIndex = ref((chapters[0] as Chapter).steps.length - 1)
+const states = ref<Record<string, AgentState>>(endStates(chapters[0] as Chapter))
 const playing = ref(false)
 const motion = ref(false)
 const frozen = ref(false)
@@ -216,7 +220,7 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
     <div class="surface" aria-hidden="true" />
     <div class="wrap grid">
       <h1 id="hero-title" class="title">
-        <template v-for="(line, i) in t.hero.title" :key="i"><span class="line" :class="{ latin: /^[ -~]+$/.test(line) }">{{ line }}</span>{{ i < t.hero.title.length - 1 ? ' ' : '' }}</template>
+        <template v-for="(line, i) in t.hero.title" :key="i"><span class="line" :class="{ latin: /^[ -~]+$/.test(line) }"><template v-if="line.endsWith('。')">{{ line.slice(0, -1) }}<span class="stop">。</span></template><template v-else>{{ line }}</template></span>{{ i < t.hero.title.length - 1 ? ' ' : '' }}</template>
       </h1>
 
       <div class="pond-box">
@@ -241,7 +245,7 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
           <a class="button primary" href="#start">{{ t.hero.primary }}</a>
           <a class="button" :href="site.repo">{{ t.hero.secondary }}</a>
         </div>
-        <p class="status"><span class="badge">{{ t.hero.badge }}</span> {{ t.hero.status }} <a href="#status">{{ t.hero.statusLink }}</a></p>
+        <p class="status"><span class="badge">{{ t.hero.badge }}</span> {{ t.hero.status }} <a class="hit" href="#status">{{ t.hero.statusLink }}</a></p>
       </div>
 
       <div class="dock">
@@ -331,6 +335,14 @@ html[lang='zh-Hant-TW'] .title .latin {
   letter-spacing: -0.01em;
 }
 
+/*
+ * Taiwan's full stop sits in the middle of its em box, so at headline size it floats half an em
+ * clear of the last character. It is drawn tight against it, as a typesetter would kern it.
+ */
+.title .stop {
+  margin-inline-start: -0.32em;
+}
+
 /* Pause stops everything on the first screen, the light on the water and the pads included. */
 .hero.paused,
 .hero.paused :deep(*),
@@ -338,18 +350,7 @@ html[lang='zh-Hant-TW'] .title .latin {
   animation-play-state: paused !important;
 }
 
-/* The asterisk and the status link: 44 px to hit, without moving the line. */
-.hero .fn,
-.status a {
-  position: relative;
-}
-
-.hero .fn::after,
-.status a::after {
-  content: '';
-  position: absolute;
-  inset: -14px -10px;
-}
+/* The status link: its own box is 44 px tall (class `hit`, base.css), without moving the line. */
 
 /* On very wide screens the words and the panel sit together, centred in the height. */
 @media (min-width: 1800px) {
@@ -533,7 +534,7 @@ html[lang='zh-Hant-TW'] .lede {
   color: var(--koi);
   font-weight: 650;
   font-size: 0.92em;
-  font-family: 'Recursive Pond', system-ui, sans-serif;
+  font-family: 'Recursive Pond', 'Recursive Fallback', system-ui, sans-serif;
 }
 
 /* The replay's panel, docked on the water. */

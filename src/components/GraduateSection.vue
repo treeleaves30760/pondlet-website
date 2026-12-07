@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
               </li>
             </ul>
           </section>
-          <details class="rest">
+          <details class="fold rest">
             <summary>{{ t.graduate.more(restCount) }}</summary>
             <section v-for="g in rest" :key="g.kind" class="group" :class="`kind-${g.kind}`" :aria-labelledby="`loss-${g.kind}`">
               <h4 :id="`loss-${g.kind}`">
@@ -173,11 +173,11 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="details">
-        <details>
+        <details class="fold">
           <summary>{{ t.graduate.output }}</summary>
           <pre class="term"><span class="cmd">{{ commands.graduate }}</span>{{ '\n' }}<TermText :text="output" /></pre>
         </details>
-        <details>
+        <details class="fold">
           <summary>{{ t.graduate.file }}</summary>
           <pre class="term"><TermText :text="capture('ktTerrarium')" /></pre>
         </details>
@@ -520,38 +520,7 @@ onBeforeUnmount(() => {
   margin-top: var(--space-3);
 }
 
-summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding-block: 0.5rem;
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  list-style: none;
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
-summary::before {
-  content: '+';
-  display: inline-grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 1.5px solid var(--line-2);
-  border-radius: 50%;
-  font-family: var(--font-code);
-  font-variation-settings: 'MONO' 1;
-  color: var(--teal-ink);
-}
-
-details[open] > summary::before {
-  content: '−';
-}
-
+/* The disclosures' "+" marker is the page's one (details.fold, base.css). */
 details .term {
   margin-top: 0.4rem;
   white-space: pre-wrap;

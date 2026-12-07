@@ -16,6 +16,46 @@
   unicode-range: U+0020-007E, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+00B7;
 }
 
+/*
+ * Until Recursive arrives (it is preloaded, but a slow line can still paint first), the same
+ * characters are set in a local face scaled to Recursive's widths and given its vertical metrics,
+ * so the swap moves nothing. Measured in Chrome on the page's own text (canvas, 100 px):
+ * Recursive 52 486, Arial 46 121, Arial Bold 49 487 (Recursive's weights share one width);
+ * Recursive ascent 0.95 em, descent 0.25 em. Overrides are divided by size-adjust, which
+ * scales them too. Courier New's advance is Recursive Mono's 0.6 em exactly.
+ */
+@font-face {
+  font-family: 'Recursive Fallback';
+  font-weight: 300 550;
+  src: local('Arial'), local('ArialMT'), local('Helvetica');
+  size-adjust: 113.8%;
+  ascent-override: 83.5%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+00B7;
+}
+
+@font-face {
+  font-family: 'Recursive Fallback';
+  font-weight: 551 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold');
+  size-adjust: 106.1%;
+  ascent-override: 89.5%;
+  descent-override: 23.6%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+00B7;
+}
+
+@font-face {
+  font-family: 'Recursive Mono Fallback';
+  src: local('Courier New'), local('CourierNewPSMT');
+  size-adjust: 100%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  unicode-range: U+0020-007E, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2026, U+00B7;
+}
+
 @font-face {
   font-family: 'Noto TC Pond';
   font-style: normal;

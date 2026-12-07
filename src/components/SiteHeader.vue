@@ -171,7 +171,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   font-variation-settings: 'CASL' 1, 'MONO' 0;
   letter-spacing: -0.01em;
-  font-family: 'Recursive Pond', system-ui, sans-serif;
+  font-family: 'Recursive Pond', 'Recursive Fallback', system-ui, sans-serif;
 }
 
 /* The section you are in, beside the name: a lily pad and the section's name. */

@@ -278,21 +278,6 @@ const set = (small: string, mid: string, large: string) => `${small} 720w, ${mid
   color: var(--ink);
 }
 
-/* The asterisk stays small in the line; its hit area is 44 x 44 px around it. */
-.fn {
-  position: relative;
-}
-
-.fn::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
-
 .note {
   padding-left: 0.9rem;
   border-left: 2px solid var(--koi);
@@ -305,24 +290,41 @@ const set = (small: string, mid: string, large: string) => `${small} 720w, ${mid
   container-type: inline-size;
 }
 
+/*
+ * The frame is set as a terminal sets it: one font whose every character, bold or not, is the
+ * same 0.6 em wide (Recursive Mono, the page's own face; ligatures and contextual forms off), a
+ * line height of exactly one cell (1.2 em, Recursive's ascent plus descent, so a background
+ * colour fills its row with no gap), and every glyph the font lacks in a cell of that same width.
+ * Box lines are drawn by the cell (TermText.vue, `.bx` in base.css), so they join whatever the
+ * size. The frame shows a fixed number of columns, scaled to fit its width.
+ */
 .tui-frame {
+  --cell: 0.6em;
+
   padding: 1.2rem 1.4rem;
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1, 'CASL' 0;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0, 'dlig' 0;
+  letter-spacing: 0;
   line-height: 1.2;
   box-shadow: 0 40px 80px -40px rgb(5 20 19 / 0.6);
 }
 
-/*
- * 100 columns fill the width the frame has (60.5 = 100 columns at 0.605 em, the widest common
- * monospace advance), never under 11 px: narrower than that, it scrolls.
- */
-.tui-frame.wide {
-  font-size: max(0.69rem, calc((100cqw - 2.8rem) / 60.5));
+.tui-frame :deep(.cell) {
+  width: var(--cell);
 }
 
+/* 100 columns of 0.6 em fill the frame's width; never under 11 px: narrower than that, it scrolls. */
+.tui-frame.wide {
+  font-size: max(0.69rem, calc((100cqw - 2.8rem) / 60));
+}
+
+/* The phone-sized frame: 46 columns. */
 .tui-frame.narrow {
   display: none;
   padding-inline: 0.6rem;
-  font-size: clamp(0.69rem, calc((100cqw - 1.2rem) / 27.8), 0.95rem);
+  font-size: clamp(0.69rem, calc((100cqw - 1.2rem) / 27.6), 0.95rem);
 }
 
 figcaption {

@@ -124,7 +124,7 @@ const koi = stillKoi(16, 'kohaku', 0.4)
 }
 
 .word {
-  font-family: 'Recursive Pond', system-ui, sans-serif;
+  font-family: 'Recursive Pond', 'Recursive Fallback', system-ui, sans-serif;
   font-weight: 700;
   font-size: 1.6rem;
   font-variation-settings: 'CASL' 1;

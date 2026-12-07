@@ -202,6 +202,8 @@ onBeforeUnmount(() => {
 })
 
 const f1 = (n: number) => n.toFixed(1)
+/** The plate under "you": the word at 30 units, about 0.62 em a Latin letter, 1 em a Han character. */
+const youW = computed(() => [...t.pond.you].reduce((w, c) => w + ((c.codePointAt(0) ?? 0) > 0x2e80 ? 30 : 18.6), 0) + 40)
 </script>
 
 <template>
@@ -271,7 +273,11 @@ const f1 = (n: number) => n.toFixed(1)
                 <path d="M-58 0L-52 6L-42 -6" />
                 <text x="-32" y="6">{{ t.delivery.scene.delivered }}</text>
               </g>
-              <text :x="BANK.x - 150" y="628" class="scene-you">{{ t.pond.you }}</text>
+              <!-- "you", on your bank: set on a plate of its own so the pebbles never run through it. -->
+              <g :transform="`translate(${BANK.x - 150} 600)`" class="scene-chip you-chip">
+                <rect :x="-youW / 2" y="-24" :width="youW" height="48" rx="24" />
+                <text text-anchor="middle" y="10" class="scene-you">{{ t.pond.you }}</text>
+              </g>
             </svg>
           </figure>
           <ol class="beats" :class="{ all: !scrub }">
@@ -324,7 +330,23 @@ const f1 = (n: number) => n.toFixed(1)
             </tr>
           </tbody>
         </table>
-        <details class="headers">
+        <!--
+          The message headers: open, as a plain block beside the table from 1100 px up; below
+          that, a disclosure with the site's "+" marker. Two copies, one shown at a time (this
+          section is never hydrated, so the switch is CSS); the hidden one is display: none and
+          so is out of the accessibility tree too.
+        -->
+        <div class="headers headers-open">
+          <h4 class="headers-title">{{ t.delivery.headersTitle }}</h4>
+          <dl>
+            <div v-for="h in t.delivery.headers" :key="h.header" class="row">
+              <dt><code>{{ h.header }}</code></dt>
+              <RichText tag="dd" :text="h.where" />
+            </div>
+          </dl>
+          <p class="more"><a :href="site.docs.concepts">docs/concepts.md</a></p>
+        </div>
+        <details class="fold headers headers-fold">
           <summary>{{ t.delivery.headersTitle }}</summary>
           <dl>
             <div v-for="h in t.delivery.headers" :key="h.header" class="row">
@@ -351,11 +373,17 @@ const f1 = (n: number) => n.toFixed(1)
   --teal-ink: #9fdccf;
   --surface: rgb(6 26 24 / 0.6);
 
-  margin-top: var(--space-5);
-  padding-block: var(--space-5);
+  /*
+   * The water begins one space below the team section, and its edge is a shore, not a line:
+   * the page's ground runs into the water over the first 7rem (a gradient from --bg), so there
+   * is no hard seam and no band of empty colour above the opener.
+   */
+  margin-top: var(--space-4);
+  padding-block: calc(var(--space-4) + 2rem) var(--space-5);
   color: var(--ink);
   color-scheme: dark;
   background:
+    linear-gradient(180deg, var(--bg) 0, rgb(15 58 54 / 0) 7rem),
     radial-gradient(60% 40% at 70% 20%, #1d5a53 0%, rgb(29 90 83 / 0) 70%),
     linear-gradient(180deg, #0f3a36 0%, #0b2c29 100%);
 }
@@ -641,12 +669,25 @@ tbody th {
   font-family: var(--font-term);
 }
 
-.headers summary {
-  cursor: pointer;
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
+/* From 1100 px the headers stand open beside the table; below, they fold behind a "+". */
+.headers-fold {
+  display: none;
+}
+
+.headers-title {
+  font-size: var(--step-0);
   font-weight: 600;
+  padding-block: 0.6rem 0.2rem;
+}
+
+@media (max-width: 1099px) {
+  .headers-open {
+    display: none;
+  }
+
+  .headers-fold {
+    display: block;
+  }
 }
 
 dl {

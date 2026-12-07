@@ -45,7 +45,9 @@ describe.each(['en', 'zh-TW'] as const)('the page in %s', (locale) => {
   it('prerenders the pond as a real picture and the replay as text', async () => {
     const body = await render(locale)
     expect(body.querySelectorAll('#top svg.pond path.body')).toHaveLength(3)
-    expect(body.querySelector('#hero-transcript pre')?.textContent).toContain('reviewer   blocked')
+    // The prerendered page is where the replay starts (chapter 1), so the first paint never swaps.
+    expect(body.querySelector('#hero-transcript pre')?.textContent).toContain('reviewer   idle')
+    expect(body.querySelector('#chapter-idle')?.getAttribute('aria-selected')).toBe('true')
   })
 
   it('carries no inline style attribute (the CSP allows none)', async () => {

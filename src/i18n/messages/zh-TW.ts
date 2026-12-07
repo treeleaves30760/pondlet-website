@@ -299,8 +299,20 @@ export const zhTW: Messages = {
       '`pondlet graduate --to kt`',
     ],
     triedTitle: '和真正的 agent CLI 一起試過的',
-    tried:
-      '2026 年 12 月 5 日，pondlet 在 Windows 上搭配真正的 Codex CLI 0.171.0 與 0.174.0 執行：團隊檔寫 `run = ["codex"]` 的兩個 agent 團隊順利啟動，每則訊息都照要求打進去、送出並得到回應，有沒有 Codex 的 hook 都一樣。pondlet 啟動 Codex 時，會在那次執行中關掉它的更新提示。還沒和真正的 agent 一起看過的：briefing、由 Codex 自己呼叫 `pondlet report`、wire、工作流程的執行。其他真正的 agent CLI 都還沒試過，也還沒有在 Linux 或 macOS 上跑過任何東西。較早的版本按下 Enter 前不檢查畫面，那個 Enter 曾經回答了一個真正的提示；現在 Enter 會等到畫面出現這段文字才按，而 hook 超過 30 秒沒有任何回報的 agent，會顯示為尚未就緒。',
+    tried: [
+      {
+        label: '跑過什麼',
+        text: '2026 年 12 月 5 日，pondlet 在 Windows 上搭配真正的 Codex CLI 0.171.0 與 0.174.0 執行：團隊檔寫 `run = ["codex"]` 的兩個 agent 團隊順利啟動，每則訊息都照要求打進去、送出並得到回應，有沒有 Codex 的 hook 都一樣。pondlet 啟動 Codex 時，會在那次執行中關掉它的更新提示。',
+      },
+      {
+        label: '還沒看過的',
+        text: '還沒和真正的 agent 一起看過的：briefing、由 Codex 自己呼叫 `pondlet report`、wire、工作流程的執行。其他真正的 agent CLI 都還沒試過，也還沒有在 Linux 或 macOS 上跑過任何東西。',
+      },
+      {
+        label: '為什麼 Enter 要等',
+        text: '較早的版本按下 Enter 前不檢查畫面，那個 Enter 曾經回答了一個真正的提示；現在 Enter 會等到畫面出現這段文字才按，而 hook 超過 30 秒沒有任何回報的 agent，會顯示為尚未就緒。',
+      },
+    ],
     notYetTitle: '還沒做到的',
     notYet: [
       'Claude Code、Gemini CLI 與其他 CLI 搭配 pondlet：只用照著各自文件寫成的替身程式驗證過',

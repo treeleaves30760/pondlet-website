@@ -309,17 +309,178 @@ html[lang='zh-Hant-TW'] .section-head p {
   overflow: visible;
 }
 
+/*
+ * Box-drawing characters, drawn as a terminal draws them (see TermText.vue): each is a cell one
+ * column wide (`--cell`, the font's advance) and one line tall, its lines painted from the cell's
+ * centre to its edges, so they meet the neighbouring cells' lines across columns and rows. The
+ * glyph stays in the text in invisible ink. Vertical strokes reach 1 px into the next line, so
+ * no hairline seam shows between rows at fractional line heights.
+ */
+.bx {
+  --t: max(1px, 0.075em);
+  --g: linear-gradient(currentcolor, currentcolor);
+  --half: calc(50% + var(--t) / 2);
+
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  height: calc(1lh + 1px);
+  margin-bottom: -1px;
+  background-repeat: no-repeat;
+  -webkit-text-fill-color: transparent;
+}
+
+.bx > .cell {
+  display: inline-block;
+  width: var(--cell, 1ch);
+  overflow: hidden;
+}
+
+.bx-h {
+  background-image: var(--g);
+  background-position: center;
+  background-size: 100% var(--t);
+}
+
+.bx-v {
+  background-image: var(--g);
+  background-position: center;
+  background-size: var(--t) 100%;
+}
+
+.bx-hv {
+  background-image: var(--g), var(--g);
+  background-position: center, center;
+  background-size: 100% var(--t), var(--t) 100%;
+}
+
+.bx-dr,
+.bx-dl,
+.bx-ur,
+.bx-ul,
+.bx-vr,
+.bx-vl,
+.bx-hd,
+.bx-hu {
+  background-image: var(--g), var(--g);
+}
+
+/* ┌ ┐ └ ┘: half a horizontal stroke and half a vertical one, meeting in the centre. */
+.bx-dr {
+  background-position: right center, center bottom;
+  background-size: var(--half) var(--t), var(--t) var(--half);
+}
+
+.bx-dl {
+  background-position: left center, center bottom;
+  background-size: var(--half) var(--t), var(--t) var(--half);
+}
+
+.bx-ur {
+  background-position: right center, center top;
+  background-size: var(--half) var(--t), var(--t) var(--half);
+}
+
+.bx-ul {
+  background-position: left center, center top;
+  background-size: var(--half) var(--t), var(--t) var(--half);
+}
+
+/* ├ ┤ ┬ ┴: a full stroke and half of the other. */
+.bx-vr {
+  background-position: center, right center;
+  background-size: var(--t) 100%, 50% var(--t);
+}
+
+.bx-vl {
+  background-position: center, left center;
+  background-size: var(--t) 100%, 50% var(--t);
+}
+
+.bx-hd {
+  background-position: center, center bottom;
+  background-size: 100% var(--t), var(--t) 50%;
+}
+
+.bx-hu {
+  background-position: center, center top;
+  background-size: 100% var(--t), var(--t) 50%;
+}
+
+/* ╭ ╮ ╰ ╯: the two half strokes joined by a quarter circle. */
+.bx-adr::before,
+.bx-adl::before,
+.bx-aur::before,
+.bx-aul::before {
+  content: '';
+  position: absolute;
+  border: 0 solid currentcolor;
+  -webkit-text-fill-color: currentcolor;
+}
+
+.bx-adr::before {
+  inset: calc(50% - var(--t) / 2) 0 0 calc(50% - var(--t) / 2);
+  border-top-width: var(--t);
+  border-left-width: var(--t);
+  border-top-left-radius: 0.3em;
+}
+
+.bx-adl::before {
+  inset: calc(50% - var(--t) / 2) calc(50% - var(--t) / 2) 0 0;
+  border-top-width: var(--t);
+  border-right-width: var(--t);
+  border-top-right-radius: 0.3em;
+}
+
+.bx-aur::before {
+  inset: 0 0 calc(50% - var(--t) / 2) calc(50% - var(--t) / 2);
+  border-bottom-width: var(--t);
+  border-left-width: var(--t);
+  border-bottom-left-radius: 0.3em;
+}
+
+.bx-aul::before {
+  inset: 0 calc(50% - var(--t) / 2) calc(50% - var(--t) / 2) 0;
+  border-bottom-width: var(--t);
+  border-right-width: var(--t);
+  border-bottom-right-radius: 0.3em;
+}
+
+/* ▌ ▐ █: half and full blocks fill their cell. */
+.bx-left {
+  background-image: var(--g);
+  background-position: left;
+  background-size: 50% 100%;
+}
+
+.bx-right {
+  background-image: var(--g);
+  background-position: right;
+  background-size: 50% 100%;
+}
+
+.bx-full {
+  background-image: var(--g);
+  background-size: 100% 100%;
+}
+
 /* A footnote mark: the asterisk that points to the note about the stand-ins. */
 .fn {
   display: inline-block;
-  min-width: 1.4em;
-  padding-inline: 0.15em;
   text-align: center;
   text-decoration: none;
   font-weight: 700;
   vertical-align: super;
   font-size: 0.85em;
   line-height: 1;
+  /*
+   * Its own box is 44 x 44 px, so a finger (and an audit) finds it; equal negative margins give
+   * the room back, so the line is set exactly as with a 1.4em-wide mark one em tall.
+   */
+  min-width: 44px;
+  padding-block: calc((44px - 1em) / 2);
+  margin-block: calc((44px - 1em) / -2);
+  margin-inline: calc((44px - 1.4em) / -2);
 }
 
 /* Wrapped code hangs at the line's own indentation plus two columns (see content/hang.ts). */
@@ -350,6 +511,44 @@ html[lang='zh-Hant-TW'] .section-head p {
 .hang-8 {
   padding-left: 10ch;
   text-indent: -10ch;
+}
+
+/*
+ * A disclosure: its summary carries a "+" in a ring that turns to "−" when open, the one marker
+ * every disclosure on the page uses. The browser's own triangle is removed both ways it is drawn
+ * (`list-style` for ::marker, and WebKit's pseudo-element).
+ */
+details.fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 0.5rem;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.fold > summary::before {
+  content: '+';
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--line-2);
+  border-radius: 50%;
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1;
+  color: var(--teal-ink);
+}
+
+details.fold[open] > summary::before {
+  content: '−';
 }
 
 /*
@@ -391,6 +590,42 @@ html[lang='zh-Hant-TW'] :is(h1, h2, h3, h4, .chapter-title, .tab, .term-name, .v
 
 html[lang='zh-Hant-TW'] :is(p, li, dd, figcaption) {
   line-break: strict;
+}
+
+/*
+ * On a phone a Chinese lede kept whole between punctuation (keep-all) leaves ragged lines and
+ * short orphans in a narrow measure; there it breaks between characters like the body text,
+ * strictly, and avoids a short last line.
+ */
+@media (max-width: 640px) {
+  html[lang='zh-Hant-TW'] :is(.lede, .section-head p) {
+    word-break: normal;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+}
+
+/*
+ * Code, terminals and transcripts are set in columns: the Chinese page's tracking (0.02em on the
+ * body) must not reach them, or a 78-column line runs past its panel and a terminal's box lines
+ * drift out of their cells.
+ */
+html[lang='zh-Hant-TW'] :is(pre, code, kbd, samp, .term, .transcript) {
+  letter-spacing: 0;
+}
+
+/*
+ * A small link inside a line (a footnote mark, a link in a status line) is 44 px tall to hit,
+ * without moving the text: the padding is taken back by an equal negative margin, so the line
+ * is laid out exactly as before while the link's own box (what a finger and an audit measure)
+ * is 44 px tall.
+ */
+.hit {
+  display: inline-block;
+  padding-block: calc((44px - 1lh) / 2);
+  margin-block: calc((44px - 1lh) / -2);
+  padding-inline: 6px;
+  margin-inline: -6px;
 }
 
 /*
