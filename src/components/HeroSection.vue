@@ -258,7 +258,7 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
     <div class="surface" aria-hidden="true" />
     <div class="wrap grid">
       <h1 id="hero-title" class="title">
-        <template v-for="(line, i) in t.hero.title" :key="i"><span class="line" :class="{ latin: /^[ -~]+$/.test(line) }"><template v-if="line.endsWith('。')">{{ line.slice(0, -1) }}<span class="stop">。</span></template><template v-else>{{ line }}</template></span>{{ i < t.hero.title.length - 1 ? ' ' : '' }}</template>
+        <template v-for="(line, i) in t.hero.title" :key="i"><span class="line" :class="{ latin: /^[ -~\u00a0]+$/.test(line) }"><template v-if="line.endsWith('。')">{{ line.slice(0, -1) }}<span class="stop">。</span></template><template v-else>{{ line }}</template></span>{{ i < t.hero.title.length - 1 ? ' ' : '' }}</template>
       </h1>
 
       <div class="pond-box">

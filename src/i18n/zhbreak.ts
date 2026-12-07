@@ -9,6 +9,12 @@
  * (Intl.Segmenter), with the few words of this copy that the dictionary splits added below.
  */
 
+/**
+ * Terms of two or three Latin words that name one thing: in the Chinese copy their spaces are
+ * no-break spaces, so `agent CLI` never ends one line and starts the next with `CLI`.
+ */
+export const LATIN_TERMS = ['coding agent', 'agent CLI', 'top agent', 'Claude Code', 'Codex CLI', 'Gemini CLI', 'Qwen Code', 'bracketed paste', 'output wiring', 'base config']
+
 /** Words the dictionary splits but this copy uses as one word. */
 export const EXTRA_WORDS = [
   '輕量',
@@ -105,6 +111,7 @@ function breakRun(run: string, extra: readonly string[]): string {
 
 /** The string with its break opportunities placed (see above); other text is left as it is. */
 export function zhBreak(text: string, extra: readonly string[] = EXTRA_WORDS): string {
+  for (const term of LATIN_TERMS) text = text.replace(new RegExp(`\\b${term.replace(/ /g, ' +')}\\b`, 'g'), (m) => m.replace(/ +/g, NBSP))
   return text
     .replace(COUNTED_LATIN, `$1${NBSP}`)
     .replace(NUMBER_UNIT, `$1${NBSP}`)

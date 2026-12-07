@@ -21,6 +21,12 @@ describe('Chinese line breaks', () => {
     expect(show(zhBreak('終端機已經安靜 800 毫秒'))).toContain('800_毫秒')
   })
 
+  it('keep a term of Latin words whole: agent CLI, coding agent', () => {
+    expect(show(zhBreak('目前只實測過 Codex 一個 agent CLI。'))).toContain('一個_agent_CLI')
+    expect(show(zhBreak('把你手上的 coding agent 組成一個團隊'))).toContain('coding_agent')
+    expect(show(zhBreak('多個 coding agent CLI 組成'))).toContain('coding_agent_CLI')
+  })
+
   it('never cut inside a word of the copy the dictionary splits', () => {
     for (const word of EXTRA_WORDS) expect(show(zhBreak(`的${word}的`)), word).toContain(word)
   })
