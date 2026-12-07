@@ -157,10 +157,13 @@ export const en = {
     drawn: 'A message waits at the bank while its fish works. Once the fish is idle, the message is typed in, and it counts as delivered when the fish starts working on it.',
     scene: {
       label:
-        'A drawing of delivery: a message waits at the bank on your side while the developer koi works out in the pond; a second message joins it; when the fish comes idle near the bank the message goes in; the fish starts working and the message is marked delivered.',
+        'A drawing of delivery: two messages wait at the bank while the developer koi works; it comes idle near the bank and its terminal stays quiet for 800 ms; the messages become one, each part under its header; the text is pasted into the agent’s prompt in one go; Enter is pressed once the text shows, the fish starts working, and the message is marked delivered.',
+      stills: 'Delivery in four pictures',
       waiting: 'waiting',
       gathered: '2 messages, gathered',
       typed: 'typed in',
+      pasted: 'pasted in one go',
+      quiet: 'quiet 800 ms',
       delivered: 'delivered',
       working: 'working',
       idle: 'idle',
