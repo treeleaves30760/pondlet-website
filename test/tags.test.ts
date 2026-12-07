@@ -189,7 +189,8 @@ describe('the label rule, through the hero replay', () => {
         expect(longest, summary).toBeLessThanOrEqual(CEILING_RUN)
         // A tag moves rather than jumps: against its fish's head, never further in one frame than its glide plus its fish's turn.
         expect(worstStep).toBeLessThanOrEqual(2 * TAG_SPEED * dt)
-      })
+        // 5756 simulated frames: ~2 s here, up to 6 s on CI's runner; the limit is generous on purpose.
+      }, 60_000)
     }
   }
 })
