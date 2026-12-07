@@ -26,7 +26,7 @@ No ratings, no reviews, no invented dates, no platform it has not run on.
 | Documentation links go to `https://treeleaves30760.github.io/pondlet/<name>` (one page per `docs/<name>.md`, `docs/README.md` the root); source, roadmap and licence stay on GitHub; no `nofollow` | `src/content/site.ts` | `test/seo.test.ts`, `test/dist.test.mjs` |
 | Every internal link (`/…`, `#…`) resolves to a built file or an element id | — | `test/dist.test.mjs` |
 | Every `<img>` has `alt`, `width` and `height`; every inline SVG is either `role="img"` with a label whose ids exist, or `aria-hidden="true"` | components | `test/dist.test.mjs` |
-| Caching and security headers for Cloudflare Pages: a year (`immutable`) for hashed `/assets/*`, revalidation (`max-age=0, must-revalidate, no-transform`) for the two pages, an hour for the social images; CSP, HSTS, COOP, `nosniff`, `DENY` framing, referrer and permissions policies | `public/_headers` | `test/dist.test.mjs` |
+| Caching and security headers for Cloudflare Pages: a year (`immutable`) for hashed `/assets/*`, revalidation (`max-age=0, must-revalidate`; never `no-transform`, which also stops Cloudflare from compressing the HTML) for the two pages, an hour for the social images; CSP, HSTS, COOP, `nosniff`, `DENY` framing, referrer and permissions policies | `public/_headers` | `test/dist.test.mjs` |
 | Weight budget unchanged (HTML ≤ 80 KB gzipped per page, entry script ≤ 80 KB, later scripts ≤ 20 KB, stylesheet ≤ 24 KB) | — | `test/dist.test.mjs` |
 
 ### The head and render-blocking

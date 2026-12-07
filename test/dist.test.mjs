@@ -311,7 +311,14 @@ describe('dist', () => {
     assert.match(all, /frame-ancestors 'none'/)
     for (const h of ['Strict-Transport-Security: max-age=', 'X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: strict-origin-when-cross-origin', 'Permissions-Policy: ']) assert.ok(all.includes(h), h)
     assert.match(block('/assets/*'), /Cache-Control: public, max-age=31536000, immutable/)
-    for (const page of pages) assert.match(block(page.path), /Cache-Control: public, max-age=0, must-revalidate, no-transform/)
+    for (const page of pages) assert.match(block(page.path), /Cache-Control: public, max-age=0, must-revalidate\n/)
+  })
+
+  /** `no-transform` stops Cloudflare from compressing a response: no rule may carry it. */
+  it('lets the host compress every response (no no-transform in _headers)', async () => {
+    const headers = await read('_headers')
+    const rules = headers.split('\n').filter((l) => !l.trimStart().startsWith('#'))
+    assert.ok(!rules.some((l) => /no-transform/i.test(l)), 'a rule in _headers says no-transform')
   })
 
   it('the English page never asks for the Chinese fonts', async () => {

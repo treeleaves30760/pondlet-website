@@ -157,7 +157,10 @@ A local file server does not implement Cloudflare's `_headers` or 404 routing, s
 
 - [ ] `curl -sI https://pondlet.treeleaves30760.com/` and `/zh-tw/` return `200` with the
       `Content-Security-Policy`, `Strict-Transport-Security` and
-      `Cache-Control: public, max-age=0, must-revalidate, no-transform` from `_headers`.
+      `Cache-Control: public, max-age=0, must-revalidate` from `_headers`.
+- [ ] Both pages answer compressed: `curl -sI -H 'Accept-Encoding: br, gzip' <page>` shows a
+      `Content-Encoding` (`br` or `gzip`). Without one the page goes out as about 400 KB of plain
+      HTML; `no-transform` in `_headers` does that, and `test/dist.test.mjs` refuses it.
 - [ ] A file under `/assets/` returns `Cache-Control: public, max-age=31536000, immutable`.
 - [ ] An unknown URL (for example `/does-not-exist`) returns **404** with the styled 404 page,
       not the home page with `200`.
