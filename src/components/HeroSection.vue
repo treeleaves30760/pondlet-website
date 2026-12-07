@@ -81,9 +81,22 @@ function startChapter(index: number) {
   applyStep(0)
 }
 
+/**
+ * On a phone the pond sits above the panel and both fit one screen: a chapter chosen with the pond
+ * scrolled out of sight brings it back into view, so the visitor sees what the chapter plays.
+ */
+function showPond() {
+  const box = hero.value?.querySelector('.pond-box')
+  if (!box || !window.matchMedia('(max-width: 640px)').matches) return
+  const header = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0
+  const top = box.getBoundingClientRect().top
+  if (top < header - 1) window.scrollBy({ top: top - header, behavior: motion.value ? 'smooth' : 'instant' })
+}
+
 /** Choosing a chapter: play it from its start, or (without motion) show it whole. */
 function choose(index: number) {
   tookOver.value = true
+  showPond()
   if (!motion.value) {
     chapterIndex.value = index
     stepIndex.value = (chapters[index] as Chapter).steps.length - 1
@@ -296,24 +309,28 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
               <span class="beats" aria-hidden="true"><span v-for="(st, j) in c.steps" :key="j" class="beat" :class="{ on: i === chapterIndex && j <= stepIndex }" /></span>
             </button>
           </div>
-          <div class="controls">
-            <button class="step" type="button" :disabled="atStart" :aria-label="t.pond.prev" @click="stepBy(-1)">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 2.5v11L5.5 8z" /></svg>
-            </button>
-            <button v-if="motion" class="play" type="button" @click="toggle">
-              <svg v-if="playing" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
-              <svg v-else viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" /></svg>
-              <span class="play-word">{{ buttonLabel }}</span>
-            </button>
-            <button class="step" type="button" :disabled="atEnd" :aria-label="t.pond.next" @click="stepBy(1)">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM3 2.5v11L10.5 8z" /></svg>
-            </button>
-          </div>
         </div>
         <div id="hero-transcript" class="dock-body" role="tabpanel" :aria-labelledby="`chapter-${chapter.id}`">
           <p class="visually-hidden">{{ t.pond.transcript }}</p>
-          <pre ref="transcript" class="transcript" tabindex="0"><span v-for="(line, i) in lines" :key="`${chapter.id}-${i}`" class="ln" :class="{ cmd: line.kind === 'command' }"><template v-if="line.kind === 'command'">{{ line.text }}</template><TermText v-else :text="line.text" /></span></pre>
-          <p class="caption">{{ t.pond.caption }}<a class="fn" href="#stand-ins" :aria-label="t.footer.standInsMark">*</a></p>
+          <div class="scroller">
+            <pre ref="transcript" class="transcript" tabindex="0"><span v-for="(line, i) in lines" :key="`${chapter.id}-${i}`" class="ln" :class="{ cmd: line.kind === 'command' }"><template v-if="line.kind === 'command'">{{ line.text }}</template><TermText v-else :text="line.text" /></span></pre>
+          </div>
+          <div class="dock-foot">
+            <p class="caption">{{ t.pond.caption }}<a class="fn" href="#stand-ins" :aria-label="t.footer.standInsMark">*</a></p>
+            <div class="controls">
+              <button class="step" type="button" :disabled="atStart" :aria-label="t.pond.prev" @click="stepBy(-1)">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 2.5v11L5.5 8z" /></svg>
+              </button>
+              <button v-if="motion" class="play" type="button" @click="toggle">
+                <svg v-if="playing" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" /></svg>
+                <svg v-else viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" /></svg>
+                <span class="play-word">{{ buttonLabel }}</span>
+              </button>
+              <button class="step" type="button" :disabled="atEnd" :aria-label="t.pond.next" @click="stepBy(1)">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3h2v10h-2zM3 2.5v11L10.5 8z" /></svg>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -395,6 +412,77 @@ html[lang='zh-Hant-TW'] .title .latin {
 
   .dock {
     margin-top: var(--space-4);
+  }
+}
+
+/*
+ * The entrance, on every load: the water is there from the first paint (it is this section's
+ * background), then the pads open on it, the fish rise into view and their tags come up, then the
+ * panel settles into place, all within about a second. Opacity and transform only, so nothing
+ * moves the layout; the headline is never animated, so it paints first and stays the largest
+ * paint. The panel only slides (no fade), so it is painted, and counted, from the first frame.
+ * Plain CSS: it plays before the page is hydrated, and without script. Off under reduced motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .hero :deep(.pond .pad) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hero-pad-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .hero :deep(.pond .pad:nth-child(2)) {
+    animation-delay: 0.06s;
+  }
+
+  .hero :deep(.pond .pad:nth-child(3)) {
+    animation-delay: 0.12s;
+  }
+
+  .hero :deep(.pond .pad:nth-child(4)) {
+    animation-delay: 0.18s;
+  }
+
+  .hero :deep(.pond .fish) {
+    animation: hero-fish-in 0.7s 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* The shadows' group has a transform of its own (an SVG attribute): it only fades. */
+  .hero :deep(.pond .shadows) {
+    animation: hero-fade-in 0.7s 0.22s ease-out both;
+  }
+
+  .hero :deep(.pond :is(.tags, .wires, .you)) {
+    animation: hero-fade-in 0.45s 0.6s ease-out both;
+  }
+
+  .dock {
+    animation: hero-dock-in 0.55s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes hero-pad-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-25deg);
+  }
+}
+
+@keyframes hero-fish-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-dock-in {
+  from {
+    transform: translateY(1.4rem);
   }
 }
 
@@ -585,6 +673,7 @@ html[lang='zh-Hant-TW'] .lede {
   border: 1px solid var(--line);
 }
 
+/* The chapters have the head to themselves: each on one line (from 641 px). */
 .dock-head {
   display: flex;
   align-items: stretch;
@@ -637,6 +726,22 @@ html[lang='zh-Hant-TW'] .lede {
   font-variation-settings: 'MONO' 1;
   font-weight: 700;
   color: var(--teal-ink);
+}
+
+@media (min-width: 641px) {
+  .chapter {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+/* Under the transcript: the caption, and the controls at the right. */
+.dock-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.3rem 0.35rem 0;
+  border-top: 1px solid var(--line);
 }
 
 .controls {
@@ -737,9 +842,14 @@ html[lang='zh-Hant-TW'] .lede {
   container-type: inline-size;
 }
 
+/*
+ * Ten lines, in every chapter and at every width from 641 px: the longest chapter but one (a
+ * question comes up) fills it exactly, so the panel's height never changes; the review run's
+ * 27 lines scroll, the newest kept in view.
+ */
 .transcript {
   margin: 0;
-  height: clamp(7.5rem, 16.5vh, 22rem);
+  height: calc(15em + 1.4rem);
   overflow: auto;
   padding: 0.7rem 0.9rem;
   font-family: var(--font-code);
@@ -766,8 +876,8 @@ html[lang='zh-Hant-TW'] .lede {
 }
 
 .caption {
-  padding: 0.45rem 0.9rem 0.6rem;
-  border-top: 1px solid var(--line);
+  flex: 1 1 auto;
+  padding: 0.1rem 0 0.1rem 0.9rem;
   font-size: 0.72rem;
   color: var(--ink-3);
   line-height: 1.4;
@@ -805,15 +915,12 @@ html[lang='zh-Hant-TW'] .lede {
     white-space: nowrap;
   }
 
-  .transcript {
-    height: 16rem;
-  }
 }
 
 /*
- * A phone: one screen. The headline, then a strip of pond about 40% of the height that stays
- * pinned under the header, then the chapters and the transcript; the words come after. Whatever
- * the visitor taps, the pond it plays on is in view.
+ * A phone: the headline and the words, then a strip of pond about 40% of the height, then the
+ * panel. Pond and panel fit one screen together and scroll together: nothing slides under
+ * anything. Choosing a chapter with the pond out of sight brings it back (showPond).
  */
 @media (max-width: 640px) {
   .grid {
@@ -840,9 +947,6 @@ html[lang='zh-Hant-TW'] .lede {
   }
 
   .pond-box {
-    position: sticky;
-    top: var(--header-h);
-    z-index: 3;
     aspect-ratio: auto;
     height: 40svh;
     margin-block: 0.5rem 0;
@@ -854,9 +958,14 @@ html[lang='zh-Hant-TW'] .lede {
     margin-top: 0.6rem;
   }
 
-  .dock-head {
-    flex-direction: column;
-    gap: 0.3rem;
+  .dock-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 0.3rem;
+  }
+
+  .caption {
+    padding: 0.2rem 0.6rem 0.3rem;
   }
 
   .chapters {
@@ -889,18 +998,17 @@ html[lang='zh-Hant-TW'] .lede {
    * The transcript keeps its columns (pondlet ls is a table: wrapping would break it) and
    * scrolls sideways; the right edge fades to say there is more.
    */
-  .dock-body {
+  .scroller {
     position: relative;
   }
 
-  .dock-body::after {
+  .scroller::after {
     content: '';
     position: absolute;
     top: 0;
     right: 0;
     bottom: 0;
     width: 2.2rem;
-    border-radius: 0 0 12px 0;
     background: linear-gradient(90deg, rgb(5 22 20 / 0), rgb(5 22 20 / 0.95));
     pointer-events: none;
   }
