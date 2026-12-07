@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The page ends where it began: on the water. A band of the hero's dark water, a single koi
- * drawn in the hero's style crossing it with its rings, the closing line, the note about the
- * stand-ins (which the rest of the page points to with an asterisk), and the links.
+ * drawn in the hero's style crossing it with its rings, the closing line and the links. (The note
+ * about the stand-ins is in the Status section, with the rest of what was and was not tried.)
  */
 import KoiMark from './KoiMark.vue'
 import KoiArt from '@/pond/KoiArt.vue'
@@ -38,7 +38,6 @@ const koi = stillKoi(16, 'kohaku', 0.4)
           <span class="word">pondlet</span>
         </div>
         <p class="closing">{{ t.footer.closing }}</p>
-        <p id="stand-ins" class="note">{{ t.footer.standIns }}</p>
         <ul class="links">
           <li><a :href="site.repo">{{ t.footer.source }}</a></li>
           <li><a :href="site.docs.gettingStarted">{{ t.footer.docs }}</a></li>
@@ -136,16 +135,6 @@ const koi = stillKoi(16, 'kohaku', 0.4)
   max-width: 22em;
   font-variation-settings: 'CASL' 1;
   font-weight: 600;
-}
-
-.note {
-  max-width: 46em;
-  color: var(--ink-2);
-  font-size: var(--step--1);
-  line-height: 1.6;
-  padding-left: 0.9rem;
-  border-left: 2px solid #ff9a80;
-  scroll-margin-top: 5rem;
 }
 
 .links {

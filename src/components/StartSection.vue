@@ -194,7 +194,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 
       <div class="after">
         <RichText class="skill" :text="t.start.skill" />
-        <p class="note">{{ t.start.note }}<a class="fn" href="#stand-ins" :aria-label="t.footer.standInsMark">*</a></p>
+        <p class="note">{{ t.start.note }}</p>
         <p class="more"><a :href="site.docs.gettingStarted">{{ t.start.docs }}</a></p>
       </div>
     </div>

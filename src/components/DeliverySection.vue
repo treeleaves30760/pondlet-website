@@ -355,9 +355,9 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  /* The sticky screen plus three screens of travel: about three screens of scrolling play it. */
+  /* The sticky screen plus 2.4 screens of travel: a beat every 0.6 of a screen of scrolling. */
   .scene-track {
-    height: calc(100svh + 300svh);
+    height: calc(100svh + 240svh);
   }
 
   .scene-sticky {

@@ -250,8 +250,8 @@ const describe = computed(() => {
 
 /*
  * The section's picture first: the pond at full size beside the five words, each word lighting
- * its place in the pond and its lines in the file. Under them, the file's lit lines (the rest
- * opens in place) beside what `pondlet check` said about it.
+ * its place in the pond and its lines in the file; under the pond, what `pondlet check` said.
+ * Then the file's lit lines across the width, in two columns (the rest opens in place).
  */
 .panel {
   display: grid;
@@ -259,8 +259,9 @@ const describe = computed(() => {
   grid-template-areas:
     'summary summary'
     'pond terms'
-    'file aside';
-  gap: var(--space-4) var(--space-4);
+    'aside terms'
+    'file file';
+  gap: var(--space-3) var(--space-4);
   align-items: start;
 }
 
@@ -283,6 +284,19 @@ const describe = computed(() => {
   display: grid;
   gap: 0.8rem;
   align-content: start;
+}
+
+/* The file across the width, its lines in two balanced columns (one under 1100 px). */
+.file :deep(code) {
+  display: block;
+  column-count: 2;
+  column-gap: 2.5rem;
+  column-rule: 1px solid rgb(211 224 218 / 0.1);
+}
+
+.file :deep(.line),
+.file :deep(.gap) {
+  break-inside: avoid;
 }
 
 /* The excerpt: the lines no word lights are left out until the whole file is asked for. */
@@ -493,12 +507,16 @@ const describe = computed(() => {
       'summary'
       'pond'
       'terms'
-      'file'
-      'aside';
+      'aside'
+      'file';
   }
 
   .terms ul {
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  }
+
+  .file :deep(code) {
+    column-count: 1;
   }
 }
 

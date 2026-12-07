@@ -49,11 +49,29 @@ const { t } = useI18n()
           </div>
         </div>
       </div>
+      <!-- The page's one footnote: what the stand-ins are (the hero's caption points here). -->
+      <p id="stand-ins" class="stand-ins"><span class="mark" aria-hidden="true">*</span>{{ t.footer.standIns }}</p>
     </div>
   </section>
 </template>
 
 <style scoped>
+.stand-ins {
+  display: flex;
+  gap: 0.6rem;
+  max-width: 52rem;
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+
+.stand-ins .mark {
+  color: var(--koi);
+  font-weight: 700;
+}
+
 .tried {
   display: grid;
   gap: 0.8rem;
