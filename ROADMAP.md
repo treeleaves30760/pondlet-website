@@ -1,14 +1,15 @@
 # Roadmap
 
 The official site for pondlet. Reviewed by the jury twice (round 3, and the scored round 5 on
-2026-12-05) and reworked after each. See `STATE.md` for what exists and what is weak. Nothing
-is deployed.
+2026-12-05), then twice more (rounds 7 and 12), and reworked after each. See `STATE.md` for what
+exists and what is weak. Deployed at `https://pondlet-website.pages.dev`.
 
 ## Now
 
-Round 11 is accepted and on `main`: art direction below the first screen, the third review's
-advice in its order (see STATE.md, "Round 11"). The site is deployed at
-`https://pondlet-website.pages.dev`; the custom domain is not attached yet. `npm run build && npm run shots -- --out
+Round 12 is on `wp/round-12`, waiting for acceptance: the fourth review's defects, the art
+direction of the middle, the hero's entrance and panel (see STATE.md, "Round 12"); its first
+commit (the pages served compressed) is on `main` and deployed. The custom domain is not
+attached yet. `npm run build && npm run shots -- --out
 review/round-<n> --full` makes the stills (joined screen by screen); `--walk --widths 360` the
 phone walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the frame sequences.
 
@@ -17,10 +18,12 @@ phone walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the 
 | Step | What |
 |---|---|
 | 1 | The label rule in motion: the hero replay still breaks it in 0.1–2.2 % of frames (longest run 1 s, zh at 360); `test/tags.test.ts` holds that level as a ceiling (2.5 %, 60 frames). Tuning moves breaches rather than removing them (round 11). Decided 2026-12-08: the ceiling stays the test's rule; neither fading tags nor docked tags, which would change the hero, the strongest part of the site. Revisit only if the next outside review still names it |
-| 2 | The glass case on a phone: labels stand on posts above the case because the floor is too small for 11 px labels beside every thing; consider a larger phone drawing of the floor alone after the lid closes |
-| 3 | Page height at 1440: 14,1xx px against a target of about 11,100 (a fifth below 13,900). The cut needs a content decision (see STATE, weak parts): the Screens TUI at a capped size, or the graduation's line pairs and the Start outputs behind disclosures |
+| 2 | The glass case on a phone: no label touches anything any more (round 12), but at 11 px several stand off on long leaders across the pond; consider a larger phone drawing of the floor alone after the lid closes |
+| 3 | Page height at 1440: 14,764 px after round 12 (from 16,426). Further cuts need a content decision: Delivery's scroll travel (2.4 screens) and Graduate's six line pairs are the largest parts left |
+| 3a | One world for the middle: the team pond, the state tiles, the screens and the glass case are designed moments now but separate panels on the ground; tie them as the hero and Delivery are tied to the water |
 | 4 | When the owner decides: a capture of a real Codex team for the site, and the neutral capture folder; then the stand-in note can go where it no longer holds |
-| 5 | zh mobile performance: Lighthouse 89, LCP 3.2 s on the headline; try a smaller first-screen subset of the bold face |
+| 5 | zh mobile performance: on the deployed, compressed page Lighthouse 83–95, LCP 2.6–3.5 s on the headline; try a smaller first-screen subset of the bold face |
+| 5a | Chinese line breaks: the build's break marks come from ICU's dictionary plus a hand list (`src/i18n/zhbreak.ts`); new copy must be checked in Chrome (the round-12 zhcheck) and the list extended where a word is split |
 | 6 | A person's pass: keyboard in Firefox and Safari, a screen reader, a real phone |
 | 7 | Going live, after the owner's review: the public repository `treeleaves30760/pondlet-website` exists (one root commit, round 10 on top); still to come: the two Cloudflare secrets, a `ci` run on `main` that deploys to the Pages project `pondlet-website`, `cloudflare-domain` `check` then `attach` for `pondlet.treeleaves30760.com`, the README's post-deploy checklist |
 | 8 | After launch, by hand: Search Console and Bing Webmaster Tools, submit the sitemap, request indexing (`docs/seo.md`) |

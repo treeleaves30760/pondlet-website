@@ -1,9 +1,91 @@
 # pondlet-website — handover state
 
-Date: 2026-12-05. Built, given an outside design review three times (round 3, the scores of round 5, round 7),
-and reworked after each. Internal review rounds 3 to 8 were kept in `review/` (stills, motion
-frames and contact sheets; not in the repository: `npm run shots` makes them again). Not
-deployed. Captures and facts are from pondlet at c6a3950.
+Date: 2026-12-08. Built, given an outside design review four times (round 3, the scores of round 5,
+round 7, the fourth review before round 12), and reworked after each. Internal review evidence is
+kept in `review/` (git-ignored: `npm run shots` makes it again). Deployed from `main` to
+`https://pondlet-website.pages.dev`; the custom domain is not attached. Captures and facts are
+from pondlet at c6a3950.
+
+## Round 12 (2026-12-08, branch wp/round-12): the fourth review
+
+The fourth review scored the deployed site 6.49 of 10 (design 6.3, usability 6.5, creativity 7.0,
+content 6.2): "the art direction stops and the rest reads as well-styled documentation".
+Evidence: `review/round-12/` (git-ignored).
+
+1. **Compressed pages** (landed alone, `fe4408c`, deployed). `no-transform` in `_headers` kept
+   Cloudflare from compressing the two pages: `/` went out as 403,326 bytes with no
+   `Content-Encoding`. Now `br`: 52,828 bytes for `/`, 56,381 for `/zh-tw/`. Lighthouse phone on
+   the deployed pages, two runs each: en 80/80 → 98/98 (LCP 3.9–4.0 → 2.1 s), zh 78/66 → 95/83
+   (LCP 4.2–5.1 → 2.6–3.5 s). A dist test refuses `no-transform`; the README's post-deploy
+   checklist asks for a `Content-Encoding`. (`robots-txt` fails only on `pages.dev`, where
+   Lighthouse cannot fetch it; the file is served.)
+2. **Defects.**
+   - Hero on a phone: the pond is no longer pinned, so the panel never slides under it. Pond and
+     panel fit one screen (724 of 783 px at 390×844, 723 of 739 at 360×800); choosing a chapter
+     with the pond out of sight scrolls it back. Measured in 50 px steps, both languages and
+     themes: no overlap at any position.
+   - Delivery: the action (every label and thing at every moment, `ACTION`) is scaled into a
+     slot: on a wide screen the grid's second column, at most 56rem, centred; on a narrow one
+     everything above the words, standing on its bottom edge (no empty band). In Chrome the action
+     spans x 656–1330 of 1440 and 1167–2017 of 2560.
+   - Delivery labels: every label and thing is a box (`sceneItems`), and the drawing places its
+     chips by the same rules. The state chip rides above the fish's highest point; quiet and
+     delivered stack on it. `#review` sits above its pad. The card fades at the bank instead of
+     flying under the prompt, and the fades are retimed. `test/delivery.test.ts` sweeps scene
+     time by 0.005 at every label scale from 1 to 1.25, in both languages: nothing within 4 px.
+     A Chrome scrub at 360, 768, 1440 and 2560, in both languages: nothing within 3 px.
+   - Graduate's case: each label takes the nearest clear place, from its preferred places and then
+     a grid. It keeps 5 px from other labels and 2.5 px from outlines, pads and the wire's own
+     line. A leader may cross only what it names, and labels that still touch are re-placed
+     earlier. On a phone the case runs edge to edge. `test/terrarium.test.ts` sweeps every svg
+     width from 340 to 900 px. Two-line row labels in the map get text leading.
+   - Chinese typography: the build places U+200B between the words of the Chinese copy (ICU's
+     dictionary plus the copy's own words it splits, `src/i18n/zhbreak.ts`), keeps a numeral, its
+     measure word and its noun together, and the page sets `keep-all`. Measured in Chrome, breaks
+     between two Han characters with no break mark: 87/75/22/33 → 0/0/0/0 at 360/390/768/1440;
+     no Han text has negative tracking. The headline's 。 is set at the text weight (a ring, not
+     an "o"). Latin words in Chinese text are set at 460 (Noto's 400 face is unchanged).
+   - `public/zh-tw/404.html`: a missing path under `/zh-tw/` gets the Chinese 404 (Pages serves
+     the nearest one up the tree). The language switch carries the current section's anchor.
+3. **Art direction of the middle.**
+   - Team: the pond at full size beside the five words is the picture. The file shows the lines
+     the words light, in two columns with each gap counted, and "Show the whole file" opens the
+     rest in place (`:has`; every line is in the HTML).
+   - Five states: said once, in the tiles; the table is gone.
+   - Screens: the dark page is the picture, and four other views are one choice away (a radio
+     group with `:has`, no script). The TUI sits in a terminal window, 100 columns at 13.6 px
+     (858×569).
+   - Graduate: the lost lines are four cards (what carries over, what stays behind), read from
+     the printed lines. All 14 lines are one disclosure away, word for word.
+   - Footnotes: one mark left, in the hero's caption; the note about the stand-ins is in Status.
+   - Page height at 1440: 16,426 → 14,764 px (en), 16,569 → 14,778 (zh). At 390:
+     21,567 → 20,058 (en), 21,568 → 19,657 (zh).
+4. **Entrance**, CSS only, before hydration: the water from the first paint, then the pads, the
+   fish, the tags, and the panel slides in, all by about 1.1 s. Opacity and transform only, and
+   off under reduced motion. CLS 0; the LCP element is still the headline (Lighthouse).
+5. **Hero panel on desktop**: the chapters have the head to themselves, on one line each at
+   1440. The controls sit under the transcript, and the transcript is ten lines in every chapter
+   (stable height). The 27-line review run scrolls, the newest line in view.
+
+Gate: lint, types, 175 unit tests (14 files), 35 dist tests. Gzipped: HTML 59.0 / 64.1 KB (80);
+entry 65.6 KB (80); largest later script 9.6 KB (20); CSS 19.5 KB (24). Lighthouse phone, local
+gzip, two runs: en 94/94 before and after; zh 88/77 before, 86/91 after (TBT varies on this
+machine).
+
+Still not at the level of the winners (my own reading):
+
+- The page is 10 % shorter, not "clearly" shorter. Delivery is still 4,400 px at 1440, most of it
+  scroll travel, and Graduate is 2,500 px with six pairs of code.
+- The middle is designed moments now, but they are panels on a ground. Nothing ties the team
+  pond, the states tiles, the screens and the glass case into one continuous world, the way the
+  hero and Delivery are.
+- On a phone the glass case is legal but crowded. At 11 px its labels need long leaders across
+  the pond, which reads as a diagram, not a picture.
+- The Chinese break marks come from a dictionary plus a hand list. A new sentence can still break
+  inside a word the dictionary does not know until it is added to the list (the zhcheck run
+  finds it).
+- The team file excerpt is still about 50 lines. It is the file's structure, but long for a
+  picture.
 
 ## Round 11 (2026-12-08, branch wp/art-11): art direction below the hero
 
