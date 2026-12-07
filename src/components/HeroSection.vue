@@ -181,7 +181,31 @@ function autoplay() {
   schedule()
 }
 
+/**
+ * The headline, the words and the replay's panel lie over the water on a wide screen: the pond's
+ * tags keep clear of them (in CSS pixels from the pond's corner; boxes off the pond are ignored).
+ */
+const keepOut = ref<Array<{ x: number; y: number; w: number; h: number }>>([])
+let boxes: ResizeObserver | null = null
+function measureKeepOut() {
+  const root = hero.value
+  const pondBox = root?.querySelector('.pond-box')?.getBoundingClientRect()
+  if (!root || !pondBox) return
+  keepOut.value = ['.title', '.text', '.dock']
+    .map((s) => root.querySelector(s)?.getBoundingClientRect())
+    .filter((r): r is DOMRect => Boolean(r))
+    .map((r) => ({ x: r.left - pondBox.left, y: r.top - pondBox.top, w: r.width, h: r.height }))
+}
+
 onMounted(() => {
+  if (hero.value && typeof ResizeObserver !== 'undefined') {
+    boxes = new ResizeObserver(() => measureKeepOut())
+    boxes.observe(hero.value)
+    for (const s of ['.title', '.text', '.dock']) {
+      const el = hero.value.querySelector(s)
+      if (el) boxes.observe(el)
+    }
+  }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   motion.value = !reduce.matches
   reduce.addEventListener('change', (e) => {
@@ -210,6 +234,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(timer)
   observer?.disconnect()
+  boxes?.disconnect()
 })
 
 const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ? t.pond.replay : t.pond.play))
@@ -235,6 +260,7 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
           :words="{ you: t.pond.you, topAgent: t.pond.topAgent, states: t.pond.states }"
           :paused="frozen"
           show-you
+          :keep-out="keepOut"
           :anchor="0.69"
         />
       </div>

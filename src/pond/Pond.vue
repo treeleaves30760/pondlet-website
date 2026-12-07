@@ -12,8 +12,9 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import type { Team } from '@/content/teamfile'
 import { closedCurve, ginkgoLeaf, koiShape, lilyPad, padVeins, ring, shore, STONE_SHAPES, type Point, type StonePlace } from './geometry'
 import { formation, HEIGHT, WIDTH } from './formation'
-import { leafSpot, restingFish, separate, spineOf, step, type AgentState, type Fish } from './sim'
-import { placeTags, type TagInput } from './tags'
+import { leafSpot, spineOf, type AgentState, type Fish } from './sim'
+import { padLabelBox } from './tags'
+import { makeStage, scaleOf, School, stillPose, stillTags as placeStillTags, tagWidthOf, viewOf, type Stage } from './school'
 
 export type Endpoint = string
 
@@ -43,14 +44,37 @@ const props = withDefaults(
      */
     full?: boolean
     anchor?: number
+    /**
+     * Boxes laid over the picture that tags keep clear of (the hero's headline, words and panel),
+     * in CSS pixels from the picture's top-left corner.
+     */
+    keepOut?: ReadonlyArray<{ x: number; y: number; w: number; h: number }>
   }>(),
-  { still: false, highlight: () => ({ kind: 'none' }), showYou: false, seed: 7, paused: false, showStates: true, full: false, anchor: 0.64 },
+  { still: false, highlight: () => ({ kind: 'none' }), showYou: false, seed: 7, paused: false, showStates: true, full: false, anchor: 0.64, keepOut: () => [] },
 )
 
 const plan = computed(() => formation(props.team, props.seed))
 
-/** The pose shown before (or without) the animation. */
-const stillFish = computed(() => plan.value.fish.map((f) => restingFish(f, props.states[f.name] ?? 'idle', plan.value.bank)))
+/**
+ * What the school keeps clear of, at this size: the picture, the tags' size, the pads and their
+ * labels (in school.ts), and the boxes over the water. Shared by the still pose and the animation.
+ */
+const stage = computed<Stage>(() =>
+  makeStage({
+    plan: plan.value,
+    box: box.value,
+    full: props.full,
+    anchor: props.anchor,
+    showStates: props.showStates,
+    showYou: props.showYou,
+    states: props.states,
+    words: props.words,
+    keepOut: props.keepOut,
+  }),
+)
+
+/** The pose shown before (or without) the animation, clear of the pads and their labels. */
+const stillFish = computed(() => stillPose(stage.value, props.states))
 
 function draw(fish: Fish) {
   const spine = spineOf(fish)
@@ -58,49 +82,15 @@ function draw(fish: Fish) {
 }
 
 const stillShapes = computed(() => stillFish.value.map((f) => ({ fish: f, shape: draw(f) })))
-const stillSpines = computed(() => stillFish.value.map((f) => spineOf(f)))
-/** Each tag's last place, so tags do not jump between frames. */
-const tagMemory = new Map<string, number>()
-function tagInputs(fs: Fish[], spines: Point[][]): TagInput[] {
-  return fs.map((f, i) => ({ name: f.plan.name, spine: spines[i] as Point[], width: f.plan.width, w: tagWidth(f.plan.name, stateWord(f.plan.name)) * k.value, h: 26 * k.value }))
-}
-function tagsFor(fs: Fish[], spines: Point[][]) {
-  // Pads and their labels (a circle over each label) are kept clear too.
-  const labels = plan.value.pads.map((p) => ({ x: p.x, y: p.y + p.r + 16 * k.value, r: (p.channel.length + 1) * 4.6 * k.value }))
-  return placeTags(tagInputs(fs, spines), { pads: [...plan.value.pads, ...labels], view: view.value }, 14 * k.value, tagMemory)
-}
-const stillTags = computed(() => tagsFor(stillFish.value, stillSpines.value))
+/** Every tag of the still picture (the fish's, then the stone's), placed by the rule in tags.ts. */
+const stillTags = computed(() => placeStillTags(stage.value, stillFish.value, props.states))
+const stoneTag = computed(() => stillTags.value[plan.value.fish.length] ?? null)
 
 /** The box's size in CSS pixels; before the first measurement, a 1440 x 900 screen. */
 const box = ref({ w: 1440, h: 900 })
 
-/** What part of the plane the box shows. In open water it follows the box's shape. */
-const view = computed(() => {
-  if (!props.full) return { x: 0, y: 0, w: WIDTH, h: HEIGHT }
-  const { w, h } = box.value
-  const aspect = w / Math.max(h, 1)
-  if (w >= 1000) {
-    // A wide screen: the school sits towards `anchor`, clear of the words on the left.
-    let vh = HEIGHT * 1.26
-    let vw = vh * aspect
-    if (vw < WIDTH * 1.04) {
-      vw = WIDTH * 1.04
-      vh = vw / aspect
-    }
-    // On very wide screens the words sit in a centred column that reaches further right.
-    const anchor = props.anchor + (w >= 1800 ? 0.04 : 0)
-    return { x: WIDTH / 2 - anchor * vw, y: -(vh - HEIGHT) * 0.3, w: vw, h: vh }
-  }
-  // A narrow box: close in on the school (the outer pads may touch the edges), the shore at
-  // the bottom, no empty water above the top pads.
-  let vh = HEIGHT
-  let vw = vh * aspect
-  if (vw < 820) {
-    vw = 820
-    vh = vw / aspect
-  }
-  return { x: WIDTH / 2 - vw / 2, y: Math.max(40, HEIGHT + 90 - vh), w: vw, h: vh }
-})
+/** What part of the plane the box shows (school.ts: the same rule the tests use). */
+const view = computed(() => viewOf(box.value, props.full, props.anchor))
 
 const shoreBand = computed(() => (props.full ? shore(props.seed, view.value.x - 40, view.value.x + view.value.w + 40, HEIGHT + 12) : null))
 
@@ -110,21 +100,12 @@ function placeStone(st: StonePlace) {
 
 const svg = ref<SVGSVGElement | null>(null)
 const animating = ref(false)
-/**
- * Tags and labels grow when the pond is drawn small, so no label is ever under 12.5 CSS pixels:
- * the smallest label is set at 15 units, and one unit is `box / view` pixels.
- */
-const k = computed(() => {
-  const perUnit = Math.min(box.value.w / view.value.w, box.value.h / view.value.h)
-  return Math.round(Math.min(4, Math.max(1, 12.5 / (15 * Math.max(perUnit, 0.05)))) * 20) / 20
-})
+/** Tags and labels grow when the pond is drawn small (school.ts). */
+const k = computed(() => scaleOf(box.value, view.value))
 let resize: ResizeObserver | null = null
 
 function tagWidth(name: string, extra: string) {
-  // Recursive Mono: every character is 0.6em wide; tags are set at 15 units. A CJK word is two
-  // cells wide. The state mark takes the first 14 units.
-  const cells = [...name, ...(extra ? [' ', ...extra] : [])].reduce((n, c) => n + ((c.codePointAt(0) ?? 0) > 0x2e80 ? 1.75 : 1), 0)
-  return cells * 9 + (props.showStates ? 44 : 26)
+  return tagWidthOf(name, extra, props.showStates)
 }
 
 function stateWord(name: string) {
@@ -134,11 +115,8 @@ function stateWord(name: string) {
 }
 
 /** A pad's label stays inside the picture, with a margin, however close to the edge the pad is. */
-function padLabelX(pad: { x: number; channel: string }): string {
-  const half = ((pad.channel.length + 1) * 0.6 * 15 * k.value) / 2 + 10 * k.value
-  const lo = view.value.x + half
-  const hi = view.value.x + view.value.w - half
-  return Math.min(Math.max(pad.x, lo), Math.max(lo, hi)).toFixed(1)
+function padLabelX(pad: { x: number; y: number; r: number; channel: string }): string {
+  return padLabelBox(pad, k.value, view.value).x.toFixed(1)
 }
 
 function padCenter(channel: string): Point | null {
@@ -207,6 +185,8 @@ interface FishEls {
   leader: SVGPathElement | null
 }
 
+/** The animated school (school.ts): the same code the tests run. */
+let school: School | null = null
 let fishes: Fish[] = []
 let els = new Map<string, FishEls>()
 const nextWake = new Map<string, number>()
@@ -299,24 +279,22 @@ function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0)
   last = now
   clock += dt
-  const root = fishes.find((f) => f.plan.isRoot)
-  for (const fish of fishes) {
-    step(fish, props.states[fish.plan.name] ?? 'idle', clock, dt, plan.value.bank, root && root !== fish ? { x: root.x, y: root.y } : null)
-  }
+  if (!school) return
   // An idle fish the visitor caught the eye of turns towards them and drifts a little closer.
-  if (attention && clock < attention.until) {
-    const f = fishes.find((x) => x.plan.name === attention?.name)
-    if (f && (props.states[f.plan.name] ?? 'idle') === 'idle') {
-      let diff = Math.atan2(attention.y - f.y, attention.x - f.x) - f.heading
-      while (diff > Math.PI) diff -= Math.PI * 2
-      while (diff < -Math.PI) diff += Math.PI * 2
-      f.heading += Math.max(-1.4 * dt, Math.min(1.4 * dt, diff))
-      if (Math.hypot(attention.x - f.x, attention.y - f.y) > 90) f.speed = Math.min(f.speed + dt * 20, 28)
-    }
+  const steer = (fs: Fish[], step: number) => {
+    if (!attention || clock >= attention.until) return
+    const f = fs.find((x) => x.plan.name === attention?.name)
+    if (!f || (props.states[f.plan.name] ?? 'idle') !== 'idle') return
+    let diff = Math.atan2(attention.y - f.y, attention.x - f.x) - f.heading
+    while (diff > Math.PI) diff -= Math.PI * 2
+    while (diff < -Math.PI) diff += Math.PI * 2
+    f.heading += Math.max(-1.4 * step, Math.min(1.4 * step, diff))
+    if (Math.hypot(attention.x - f.x, attention.y - f.y) > 90) f.speed = Math.min(f.speed + step * 20, 28)
   }
-  separate(fishes, dt)
-  const spines = fishes.map((f) => spineOf(f))
-  const places = tagsFor(fishes, spines)
+  const { spines, tags: places } = school.advance(dt, props.states, stage.value, steer)
+  const stoneEl = plan.value.stone ? el<SVGGElement>(`[data-tag="${props.uid}-${plan.value.stone.name}"]`) : null
+  const stonePlace = places[fishes.length]
+  if (stoneEl && stonePlace) stoneEl.setAttribute('transform', `translate(${stonePlace.x.toFixed(1)} ${stonePlace.y.toFixed(1)}) scale(${k.value})`)
   fishes.forEach((fish, index) => {
     const state = props.states[fish.plan.name] ?? 'idle'
     const spine = spines[index] as Point[]
@@ -438,7 +416,10 @@ function cacheEls() {
 }
 
 function start() {
-  fishes = stillFish.value.map((f) => ({ ...f, segs: f.segs.map((p) => ({ ...p })) }))
+  school = new School(stillFish.value)
+  // The school's own fish, moved in place each frame. Its first frame places the tags by the
+  // same rule as the still picture, so they start where the still picture had them.
+  fishes = school.fishes
   cacheEls()
   animating.value = true
   last = performance.now()
@@ -732,7 +713,12 @@ const stonePath = computed(() => (stoneShape.value ? closedCurve(stoneShape.valu
         </text>
         <text v-else class="tag-text" text-anchor="middle" y="5"><tspan class="tag-name">{{ item.fish.plan.name }}</tspan></text>
       </g>
-      <g v-if="plan.stone" class="tag root conductor-tag" :transform="`translate(${plan.stone.x} ${plan.stone.y + 58}) scale(${k})`">
+      <g
+        v-if="plan.stone"
+        class="tag root conductor-tag"
+        :data-tag="`${uid}-${plan.stone.name}`"
+        :transform="`translate(${(stoneTag?.x ?? plan.stone.x).toFixed(1)} ${(stoneTag?.y ?? plan.stone.y + 58).toFixed(1)}) scale(${k})`"
+      >
         <rect class="tag-bg" :x="-tagWidth(plan.stone.name, '') / 2" y="-13" :width="tagWidth(plan.stone.name, '')" height="26" rx="13" />
         <text class="tag-text" text-anchor="middle" y="5"><tspan class="tag-name">{{ plan.stone.name }}</tspan></text>
       </g>
