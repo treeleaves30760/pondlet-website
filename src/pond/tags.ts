@@ -321,7 +321,7 @@ export function padLabelBox(pad: { x: number; y: number; r: number; channel: str
 
 /** "you" and its mark, at the given scale. */
 export function youBox(you: Point, k: number, word: string): Box {
-  const textW = [...word].reduce((n, c) => n + ((c.codePointAt(0) ?? 0) > 0x2e80 ? 18 : 10.5), 0)
+  const textW = [...word].reduce((n, c) => n + (c === '\u200b' ? 0 : (c.codePointAt(0) ?? 0) > 0x2e80 ? 18 : 10.5), 0)
   const x0 = you.x - 11 * k
   const x1 = you.x + (16 + textW + 2) * k
   return { x: (x0 + x1) / 2, y: you.y - 3 * k, w: x1 - x0, h: 24 * k }

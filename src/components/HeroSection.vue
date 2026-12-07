@@ -358,15 +358,18 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
 html[lang='zh-Hant-TW'] .title .latin {
   font-size: 0.88em;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 /*
  * Taiwan's full stop sits in the middle of its em box, so at headline size it floats half an em
- * clear of the last character. It is drawn tight against it, as a typesetter would kern it.
+ * clear of the last character; drawn at the headline's black weight it closes into a dot that
+ * reads as a Latin "o". It is set at the text weight (a thin ring, unmistakably 。) and drawn in
+ * a little, as a typesetter would kern it, still clear of the character.
  */
 .title .stop {
-  margin-inline-start: -0.32em;
+  font-weight: 400;
+  margin-inline-start: -0.16em;
 }
 
 /* Pause stops everything on the first screen, the light on the water and the pads included. */

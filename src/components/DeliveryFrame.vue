@@ -30,7 +30,8 @@ const k = computed(() => f1(props.box.ui))
 const kb = computed(() => f1(Math.min(props.box.ui, 1.12)))
 
 /** Width of a label of `n` characters at 22 units (mono, 0.6 em; a Han character 1 em). */
-const textW = (text: string, size = 22) => [...text].reduce((w, c) => w + ((c.codePointAt(0) ?? 0) > 0x2e80 ? size : size * 0.6), 0)
+// U+200B (a break opportunity in the Chinese copy) has no width.
+const textW = (text: string, size = 22) => [...text].reduce((w, c) => w + (c === '\u200b' ? 0 : (c.codePointAt(0) ?? 0) > 0x2e80 ? size : size * 0.6), 0)
 const pill = (text: string, extra = 0) => textW(text) + 36 + extra
 
 /** The ring of the 800 ms quiet: an arc that closes as the quiet runs out. */

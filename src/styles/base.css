@@ -51,6 +51,18 @@ html[lang='zh-Hant-TW'] body {
   line-height: 1.8;
   letter-spacing: 0.02em;
   line-break: strict;
+  /*
+   * A line breaks only at a space, after punctuation, or between words: the build places a
+   * U+200B between the words of the Chinese copy and keeps a numeral, its measure word and its
+   * noun together (src/i18n/zhbreak.ts). Nothing breaks inside 程式 or between 一 and 個.
+   */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  /*
+   * Recursive at 400 is lighter than Noto Sans TC at 400 beside it: the Latin words are set a
+   * little heavier. Noto's 400 face covers 300 to 500, so the Han characters do not change.
+   */
+  font-weight: 460;
 }
 
 h1,
@@ -721,7 +733,6 @@ html[lang='zh-Hant-TW'] :is(p, li, dd, figcaption) {
  */
 @media (max-width: 640px) {
   html[lang='zh-Hant-TW'] :is(.lede, .section-head p) {
-    word-break: normal;
     overflow-wrap: break-word;
     text-wrap: pretty;
   }

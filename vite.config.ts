@@ -7,6 +7,7 @@ import { defineConfig } from 'vite'
 import { LOCALE_KEYS, LOCALES, type Locale } from './src/i18n/locales'
 import { en } from './src/i18n/messages/en'
 import { zhTW } from './src/i18n/messages/zh-TW'
+import { breakSource } from './src/i18n/zhbreak'
 import { jsonLd, jsonLdText, sitemapXml } from './src/seo'
 
 const MESSAGES: Record<Locale, { meta: { title: string; description: string; ogAlt: string } }> = { en, 'zh-TW': zhTW }
@@ -36,7 +37,18 @@ function lastModified(): string | undefined {
 }
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // The Chinese copy gets its line-break opportunities here, at build time and in Node, so the
+    // prerendered page and the hydrating script carry the same text (src/i18n/zhbreak.ts).
+    {
+      name: 'zh-breaks',
+      enforce: 'pre',
+      transform(code, id) {
+        if (/[\\/]src[\\/]i18n[\\/]messages[\\/]zh-TW\.ts$/.test(id.split('?')[0] ?? id)) return { code: breakSource(code), map: null }
+      },
+    },
+  ],
   // `HYDRATION_DEBUG=1 npm run build` names every hydration mismatch in the browser console.
   define: process.env.HYDRATION_DEBUG ? { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'true' } : {},
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
