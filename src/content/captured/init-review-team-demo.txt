@@ -1,0 +1,4 @@
+wrote D:\Github\all-code-program\pondlet-website\.demo\review-team\pondlet.toml from the template review-team
+next: edit the agents' `run` to the CLIs you have, then
+  pondlet check
+  pondlet up

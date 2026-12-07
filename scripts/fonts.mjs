@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// Writes the site's self-hosted fonts into src/assets/fonts/ (committed; the build does not
+// run this). Run it again whenever the Traditional Chinese copy changes: `npm run fonts`.
+// `test/fonts.test.ts` fails when a character of the copy is not in the subset.
+//
+// - Recursive (OFL), from @fontsource-variable/recursive's latin file, instanced with slnt=0 and
+//   CRSV=0.5 pinned and wght limited to 300-800; MONO and CASL stay variable.
+// - Noto Sans TC (OFL), weights 400 and 700, from @fontsource/noto-sans-tc's unicode-range
+//   chunks: only the chunks that hold a character of src/i18n/messages/zh-TW.ts, cut down to
+//   exactly those characters and merged into one face per weight (scripts/merge_cjk.py,
+//   Python 3 + fontTools). Noto Sans TC draws the forms of Taiwan's standard (為, not 爲), which
+//   the kai face used before did not. Each weight is written as two WOFF2 files: `-first` holds
+//   the characters of the first screen (the header, the hero and its replay), `-rest` every
+//   other character. The first files are declared in src/styles/fonts.css (their exact
+//   unicode-range is written there, between the generated markers) and preloaded; the rest is
+//   added by src/fonts-rest.ts once the first screen is drawn, with the range written to
+//   src/fonts-range.ts. Without script the rest of the Chinese text is set in the system's face.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import subsetFont from 'subset-font'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const out = join(root, 'src', 'assets', 'fonts')
+const modules = join(root, 'node_modules')
+mkdirSync(out, { recursive: true })
+
+/** Characters drawn by Recursive: printable ASCII and the punctuation the copy uses. */
+let latin = ''
+for (let code = 0x20; code < 0x7f; code += 1) latin += String.fromCharCode(code)
+latin += '’‘“”–—…·×é→←'
+
+const recursive = readFileSync(join(modules, '@fontsource-variable/recursive/files/recursive-latin-full-normal.woff2'))
+const recursiveOut = await subsetFont(recursive, latin, {
+  targetFormat: 'woff2',
+  variationAxes: { slnt: 0, CRSV: 0.5, wght: { min: 300, max: 800 } },
+})
+writeFileSync(join(out, 'recursive.woff2'), recursiveOut)
+console.log(`recursive.woff2  ${recursiveOut.length} bytes`)
+
+/** Every character of the zh-TW copy outside ASCII (CJK, full-width punctuation). */
+const isCjk = (c) => (c.codePointAt(0) ?? 0) >= 0x2e80
+const copy = readFileSync(join(root, 'src', 'i18n', 'messages', 'zh-TW.ts'), 'utf8')
+const cjk = [...new Set([...copy].filter(isCjk))].sort().join('')
+writeFileSync(join(out, 'noto-tc.chars.txt'), `${cjk}\n`)
+
+/**
+ * The first screen's characters, per weight, read from the messages themselves (Node strips the
+ * types). Regular: the copy of the header, the hero and the replay (its tabs, tags and
+ * captions); the pond's `describe` texts are left out, they are the pictures' text alternatives,
+ * never seen. Bold: only what the first screen sets bold (the menu and its links, the headline,
+ * the two buttons, the replay's play button and tabs); test/fonts.test.ts holds the list to
+ * the page. Each weight's `-rest` file holds every other character of the copy.
+ */
+const { zhTW } = await import(pathToFileURL(join(root, 'src', 'i18n', 'messages', 'zh-TW.ts')).href)
+const pondSeen = Object.fromEntries(Object.entries(zhTW.pond).filter(([key]) => key !== 'describe'))
+const charsOf = (text) => [...new Set([...text].filter(isCjk))].sort().join('')
+const firstOf = {
+  400: charsOf(JSON.stringify([zhTW.skip, zhTW.header, zhTW.hero, pondSeen]) + zhTW.pond.stepOf(1, 4)),
+  700: charsOf(
+    JSON.stringify([zhTW.header.menu, zhTW.header.close, zhTW.header.links, zhTW.hero.title, zhTW.hero.primary, zhTW.hero.secondary, zhTW.pond.play, zhTW.pond.pause, zhTW.pond.replay, zhTW.pond.chapters]),
+  ),
+}
+const restOf = { 400: [...cjk].filter((c) => !firstOf[400].includes(c)).join(''), 700: [...cjk].filter((c) => !firstOf[700].includes(c)).join('') }
+writeFileSync(join(out, 'noto-tc-first.chars.txt'), `${firstOf[400]}\n`)
+writeFileSync(join(out, 'noto-tc-700-first.chars.txt'), `${firstOf[700]}\n`)
+
+/** A unicode-range for a set of characters, runs of neighbours joined. */
+function unicodeRange(chars) {
+  const codes = [...chars].map((c) => c.codePointAt(0) ?? 0).sort((a, b) => a - b)
+  const spans = []
+  for (const code of codes) {
+    const last = spans.at(-1)
+    if (last && code === last[1] + 1) last[1] = code
+    else spans.push([code, code])
+  }
+  const hex = (n) => n.toString(16).toUpperCase()
+  return spans.map(([a, b]) => (a === b ? `U+${hex(a)}` : `U+${hex(a)}-${hex(b)}`)).join(', ')
+}
+const cssPath = join(root, 'src', 'styles', 'fonts.css')
+const css = readFileSync(cssPath, 'utf8')
+const marker = /(\/\* first-screen range \((\d+)\): generated by scripts\/fonts\.mjs \*\/\n)[\s\S]*?(\n\s*\/\* end of first-screen range \*\/)/g
+if ((css.match(marker) ?? []).length !== 2) throw new Error('fonts.css needs a first-screen range marker for 400 and for 700')
+writeFileSync(cssPath, css.replaceAll(marker, (_m, a, weight, b) => `${a}  unicode-range: ${unicodeRange(firstOf[weight])};${b}`))
+writeFileSync(
+  join(root, 'src', 'fonts-range.ts'),
+  `// Written by scripts/fonts.mjs: per weight, the characters of the Chinese copy that are not in that weight's first-screen file.\nexport const REST_RANGE = { 400: '${unicodeRange(restOf[400])}', 700: '${unicodeRange(restOf[700])}' } as const\n`,
+)
+
+/** fontsource's chunk files whose unicode-range holds one of the characters. */
+function chunksFor(css, text) {
+  const wanted = [...text].map((c) => c.codePointAt(0) ?? 0)
+  const files = []
+  for (const block of css.split('@font-face').slice(1)) {
+    const file = /url\(\.\/files\/([^)]+\.woff)\)/.exec(block)?.[1]
+    const range = /unicode-range:\s*([^;]+);/.exec(block)?.[1]
+    if (!file || !range) continue
+    const spans = range.split(',').map((part) => {
+      const [a, b] = part.trim().replace(/^U\+/i, '').split('-')
+      const lo = Number.parseInt(a ?? '0', 16)
+      return [lo, b ? Number.parseInt(b, 16) : lo]
+    })
+    if (wanted.some((code) => spans.some(([lo, hi]) => code >= lo && code <= hi))) files.push(file)
+  }
+  return files
+}
+
+// Scratch files stay inside the project (node_modules/.cache), never in the system's temp folder.
+mkdirSync(join(modules, '.cache'), { recursive: true })
+for (const weight of [400, 700]) {
+  const css = readFileSync(join(modules, `@fontsource/noto-sans-tc/${weight}.css`), 'utf8')
+  const chunks = chunksFor(css, cjk).map((file) => join(modules, '@fontsource/noto-sans-tc/files', file))
+  const tmp = mkdtempSync(join(modules, '.cache', 'pondlet-fonts-'))
+  try {
+    const charsFile = join(tmp, 'chars.txt')
+    writeFileSync(charsFile, cjk)
+    const merged = join(tmp, 'merged.ttf')
+    execFileSync('python', [join(root, 'scripts', 'merge_cjk.py'), merged, charsFile, ...chunks], { stdio: 'inherit' })
+    for (const [part, text] of [['first', firstOf[weight]], ['rest', restOf[weight]]]) {
+      const font = await subsetFont(readFileSync(merged), text, { targetFormat: 'woff2' })
+      writeFileSync(join(out, `noto-tc-${weight}-${part}.woff2`), font)
+      console.log(`noto-tc-${weight}-${part}.woff2  ${font.length} bytes, ${[...text].length} characters`)
+    }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}

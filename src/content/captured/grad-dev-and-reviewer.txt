@@ -1,0 +1,25 @@
+graduated 'dev-and-reviewer' as a KohakuTerrarium package in D:\Github\all-code-program\pondlet-website\.demo\examples\dev-and-reviewer\graduate\kt\dev-and-reviewer
+
+wrote (8):
+  kohaku.yaml
+  terrariums/dev-and-reviewer/terrarium.yaml
+  creatures/developer/config.yaml
+  creatures/developer/system.md
+  creatures/reviewer/config.yaml
+  creatures/reviewer/system.md
+  pondlet/pondlet.toml
+  GRADUATION.md
+
+lost or changed (8, also in GRADUATION.md):
+  lost: agent 'developer': runs 'claude'; that CLI, its own tools, skills and login do not carry over, only its role does - the creature has KohakuTerrarium's channel tools and nothing else until its config gets a base_config such as @kt-biome/creatures/swe
+  changed: agent 'developer': the team file names no model, so none is written: KohakuTerrarium uses its default model (kt model default)
+  lost: agent 'reviewer': runs 'codex'; that CLI, its own tools, skills and login do not carry over, only its role does - the creature has KohakuTerrarium's channel tools and nothing else until its config gets a base_config such as @kt-biome/creatures/swe
+  changed: agent 'reviewer': the team file names no model, so none is written: KohakuTerrarium uses its default model (kt model default)
+  changed: 1 wire(s) become output_wiring, which fires at the end of every turn, empty or not; pondlet fires a wire only when there is something to carry
+  changed: a wire's prompt becomes the whole output_wiring template, written as '[output-wire from {source}] <prompt>' with the turn's text ({content}) after it when the wire carries content
+  lost: the team has no root: 'pondlet report' went to an agent's parent or to the user, and KohakuTerrarium has neither; creatures can only talk on channels and wires
+  changed: the team file is kept under pondlet/ for reference; KohakuTerrarium does not read it
+
+next (from D:\Github\all-code-program\pondlet-website\.demo\examples\dev-and-reviewer\graduate\kt):
+  kt install ./dev-and-reviewer
+  kt run @dev-and-reviewer/terrariums/dev-and-reviewer

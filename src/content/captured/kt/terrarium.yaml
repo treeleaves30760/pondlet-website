@@ -1,0 +1,40 @@
+terrarium:
+  name: review-team
+  root:
+    system_prompt_file: prompts/root.md
+    termination:
+      max_turns: 6
+      max_duration: 2700
+  creatures:
+    - name: developer
+      base_config: "../../creatures/developer"
+      output_wiring:
+        - to: reviewer
+          with_content: true
+          prompt: "[output-wire from {source}] The developer finished a turn:\n\n{content}"
+      channels:
+        listen:
+          - tasks
+          - feedback
+        can_send:
+          - review
+    - name: reviewer
+      base_config: "../../creatures/reviewer"
+      output_wiring:
+        - to: root
+          with_content: true
+      channels:
+        listen:
+          - review
+        can_send:
+          - feedback
+          - approved
+  channels:
+    tasks:
+      description: Coding tasks for the developer
+    review:
+      description: Changes ready for review
+    feedback:
+      description: What the reviewer wants changed
+    approved:
+      description: "Reviewed and ready: ends a review run"

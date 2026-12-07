@@ -1,0 +1,364 @@
+/**
+ * The graduation picture's geometry, apart from its drawing (Terrarium.vue), so the tests can
+ * hold it: an oblique view of a glass case (width across, depth up and to the right, height up),
+ * the team's pond on its floor in the same projection, one timeline in seconds, and the labels.
+ *
+ *   0.0-1.0  the team in its open case;
+ *   1.0-3.6  each agent CLI leaves: its coloured skin lifts off and fades, an outline stays;
+ *   3.6-5.2  the lid comes down, tilted on its back edge, and settles shut;
+ *   5.2-6.8  what carries over is named on the things: roles on the outlines, channels on the
+ *            pads, the wire between two outlines, the limits on the plinth.
+ *
+ * `min` is the smallest label size, in picture units, that is still 11 CSS pixels where the
+ * picture is drawn (0 before it is measured): a label set smaller than that is enlarged to it.
+ * The view box is computed from everything the picture ever draws at that `min` (`extent`),
+ * with the lid at its highest: nothing is drawn outside it, at any moment.
+ */
+import { formation, type Formation } from './formation'
+import { koiShape, type KoiShape, type Point } from './geometry'
+import { smooth } from './path'
+import { restingFish, spineOf } from './sim'
+import type { Team } from '@/content/teamfile'
+
+/* The projection. Plan coordinates: x 0..1000 across, y 0..640 from back (0) to front (640). */
+export const O = { x: 150, y: 640 }
+export const SX = 0.74
+export const KX = 0.3
+export const KY = 0.3
+/** The case's height. */
+export const ROOM = 300
+/** The floor, in plan coordinates. */
+export const X0 = -30
+export const X1 = 1030
+export const Y0 = -20
+export const Y1 = 660
+/** The lid's height above the case and its tilt (degrees) while it is open. */
+export const LID_OPEN = { lift: 130, tilt: 9 }
+/** How far a skin rises as it leaves (screen units), and its sideways drift. */
+const RISE = 250
+export const END = 7
+
+/** A plan point at height h, on the screen. */
+export function at(x: number, y: number, h = 0): Point {
+  const d = 640 - y
+  return { x: O.x + x * SX + d * KX, y: O.y - d * KY - h }
+}
+/** The same mapping as an SVG matrix, for drawing on the floor in plan coordinates. */
+export const FLOOR = `matrix(${SX} 0 ${-KX} ${KY} ${O.x + 640 * KX} ${O.y - 640 * KY})`
+
+export const corners = { fl: at(X0, Y1), fr: at(X1, Y1), bl: at(X0, Y0), br: at(X1, Y0) }
+export const up = (p: Point, h: number): Point => ({ x: p.x, y: p.y - h })
+
+/* ---------- The timeline ---------- */
+
+/** 0..1: how far fish `i`'s skin has left. */
+export const liftAt = (i: number, time: number) => smooth((time - 1 - i * 0.55) / 1.5)
+/** A skin's offset and opacity: it rises and is gone (opacity 0) before it reaches the lid's height. */
+export function skinAt(i: number, time: number) {
+  const l = liftAt(i, time)
+  return { dx: l * (40 - i * 30), dy: -l * RISE, opacity: Math.max(0, 1 - l * 1.25) }
+}
+/** The lid's lift above the case and its tilt about the back edge, eased into one motion. */
+export function lidPoseAt(time: number) {
+  const u = (time - 3.6) / 1.6
+  if (u <= 0) return { ...LID_OPEN }
+  if (u >= 1) return { lift: 0, tilt: 0 }
+  const e = smooth(u)
+  const settle = u > 0.85 ? Math.sin(((u - 0.85) / 0.15) * Math.PI) * 3 : 0
+  return { lift: LID_OPEN.lift * (1 - e) + settle, tilt: LID_OPEN.tilt * (1 - smooth(u * 1.15)) }
+}
+/** The lid's four corners on the screen. */
+export function lidAt(time: number) {
+  const pose = lidPoseAt(time)
+  const a = (pose.tilt * Math.PI) / 180
+  const depth = Y1 - Y0
+  const h0 = ROOM + pose.lift
+  const fy = Y0 + depth * Math.cos(a)
+  const fh = h0 + depth * Math.sin(a)
+  return { bl: at(X0, Y0, h0), br: at(X1, Y0, h0), fl: at(X0, fy, fh), fr: at(X1, fy, fh) }
+}
+/** 0..1: how far label group `i` (0 roles, 1 channels, 2 wire, 3 limits) has appeared. */
+export const namedAt = (i: number, time: number) => smooth((time - 5.2 - i * 0.35) / 0.6)
+
+/* ---------- The team on the floor ---------- */
+
+export interface FloorFish {
+  name: string
+  index: number
+  shape: KoiShape
+  spine: Point[]
+  width: number
+  /** The middle of the body, in plan coordinates. */
+  centre: Point
+}
+
+export function floorTeam(team: Team): { plan: Formation; fish: FloorFish[] } {
+  const plan = formation(team, 11)
+  const fish = plan.fish.map((f, index) => {
+    const rest = restingFish(f, 'idle', plan.bank)
+    const spine = spineOf(rest)
+    return { name: f.name, index, shape: koiShape(spine, f.width, rest.phase, f.patches), spine, width: f.width, centre: rest.segs[4] ?? rest.segs[0] ?? { x: 0, y: 0 } }
+  })
+  return { plan, fish }
+}
+
+/** The wire between two outlines: a curve on the floor, and where its word goes on the screen. */
+export function wireOf(plan: Formation, fish: FloorFish[]) {
+  const w = plan.wires[0]
+  if (!w) return null
+  const a = fish.find((x) => x.name === w.from)
+  const b = fish.find((x) => x.name === w.to)
+  if (!a || !b) return null
+  const m = { x: (a.centre.x + b.centre.x) / 2, y: (a.centre.y + b.centre.y) / 2 + 60 }
+  const p = (q: Point) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`
+  return { d: `M${p(a.centre)}Q${p(m)} ${p(b.centre)}`, mid: at(m.x, (a.centre.y + b.centre.y) / 2 + 30) }
+}
+
+/* ---------- Labels ---------- */
+
+/** Label sizes in picture units where there is room. Recursive with MONO 1: a character is 0.6 em. */
+export const SIZE = { name: 24, pad: 21, wire: 21, limits: 18 }
+/** The smallest label, in CSS pixels, at any width. */
+export const MIN_PX = 11
+
+/** The smallest label size, in picture units, when one unit is `pxPerUnit` CSS pixels (rounded up to half a unit). */
+export function minLabelSize(pxPerUnit: number): number {
+  return Math.ceil((MIN_PX / Math.max(pxPerUnit, 0.05)) * 2) / 2
+}
+/** A label's size: its own, or the smallest that is still 11 pixels, whichever is larger. */
+export const sizeOf = (kind: keyof typeof SIZE, min: number) => Math.max(SIZE[kind], min)
+
+export interface Label {
+  kind: 'name' | 'pad' | 'wire' | 'limits'
+  text: string
+  /** Lines (the limits may be set on two). */
+  lines: string[]
+  /** Centre of the label on the screen. */
+  x: number
+  y: number
+  /** Its box. */
+  w: number
+  h: number
+  /** Font size in picture units. */
+  size: number
+}
+
+const textWidth = (s: string, size: number) => s.length * 0.6 * size
+
+/** Where the plinth's text goes and how tall the plinth is, for a given smallest label size. */
+export function plinthFor(limits: string, min: number) {
+  const size = sizeOf('limits', min)
+  const front = corners.fr.x - corners.fl.x
+  // One line while it fits the plinth's face with a margin; otherwise two, broken at the colon.
+  const lines = textWidth(limits, size) <= front * 0.9 ? [limits] : splitLimits(limits)
+  const lineGap = size * 1.25
+  const height = Math.max(26, lines.length * lineGap + size * 0.2)
+  return { lines, size, height, lineGap }
+}
+function splitLimits(limits: string): string[] {
+  const colon = limits.indexOf(': ')
+  return colon > 0 ? [limits.slice(0, colon + 1), limits.slice(colon + 2)] : [limits]
+}
+
+/** The case's outline on the screen (floor, back wall and left wall seen as one shape). */
+export const SILHOUETTE: Point[] = [corners.fl, corners.fr, corners.br, up(corners.br, ROOM), up(corners.bl, ROOM), up(corners.fl, ROOM)]
+
+function insidePolygon(p: Point, poly: Point[]): boolean {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i, i += 1) {
+    const a = poly[i] as Point
+    const b = poly[j] as Point
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+  }
+  return inside
+}
+
+/** Whether a label's box lies inside the case, `margin` units clear of its outline. */
+export function insideCase(l: Pick<Label, 'x' | 'y' | 'w' | 'h'>, margin = 6): boolean {
+  const x0 = l.x - l.w / 2 - margin
+  const x1 = l.x + l.w / 2 + margin
+  const y0 = l.y - l.h / 2 - margin
+  const y1 = l.y + l.h / 2 + margin
+  return [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x0, y: y1 },
+    { x: x1, y: y1 },
+  ].every((p) => insidePolygon(p, SILHOUETTE))
+}
+
+/** How much two label boxes overlap, `gap` included (0 when they are apart). */
+export function overlap(a: Pick<Label, 'x' | 'y' | 'w' | 'h'>, b: Pick<Label, 'x' | 'y' | 'w' | 'h'>, gap = 0): number {
+  const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x)
+  const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y)
+  return ox > 0 && oy > 0 ? ox * oy : 0
+}
+
+/**
+ * Every label of the finished picture, placed by rule: the limits on the plinth; the wire's
+ * word under the wire's middle (else on it, or over it); each role on its outline (just under
+ * its middle when there is room, else over it, beside it or further out); each channel above
+ * its pad (else below or beside). Each label takes the first of its places that keeps it inside the
+ * case and clear of every label placed before it; if none does, the one that overlaps least.
+ */
+export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: string }, limits: string, min: number): Label[] {
+  const pl = plinthFor(limits, min)
+  const placed: Label[] = [
+    {
+      kind: 'limits',
+      text: limits,
+      lines: pl.lines,
+      x: (corners.fl.x + corners.fr.x) / 2,
+      y: corners.fl.y + pl.height / 2,
+      w: Math.max(...pl.lines.map((l) => textWidth(l, pl.size))),
+      h: pl.lines.length * pl.lineGap,
+      size: pl.size,
+    },
+  ]
+  const gap = 5 * (sizeOf('name', min) / SIZE.name)
+  const put = (base: Omit<Label, 'x' | 'y'>, anchor: Point, offsets: Array<[number, number]>) => {
+    let best: Label | null = null
+    let bestCost = Infinity
+    for (const [dx, dy] of offsets) {
+      const l = { ...base, x: anchor.x + dx, y: anchor.y + dy }
+      const cost = placed.reduce((n, o) => n + overlap(l, o, gap), 0) + (insideCase(l) ? 0 : 1e6)
+      if (cost < bestCost) {
+        best = l
+        bestCost = cost
+      }
+      if (cost === 0) break
+    }
+    if (best) placed.push(best)
+  }
+
+  const wire = wireOf(plan, fish)
+  if (wire) {
+    const size = sizeOf('wire', min)
+    const k = size / SIZE.wire
+    const h = size * 1.1
+    put({ kind: 'wire', text: words.wire, lines: [words.wire], w: textWidth(words.wire, size) + 6 * k, h, size }, wire.mid, [
+      [0, 20 * k - size * 0.35],
+      [0, 0],
+      [0, -20 * k],
+      [0, 20 * k + h],
+    ])
+  }
+  for (const f of fish) {
+    const p = at(f.centre.x, f.centre.y)
+    const size = sizeOf('name', min)
+    const k = size / SIZE.name
+    const w = textWidth(f.name, size) + 36 * k
+    const h = 30 * k
+    const side = w / 2 + 30 * k
+    put({ kind: 'name', text: f.name, lines: [f.name], w, h, size }, p, [
+      [0, 30 * k],
+      [0, -30 * k],
+      [0, 0],
+      [side, 0],
+      [-side, 0],
+      [0, 30 * k + h],
+      [0, -30 * k - h],
+      [side, h],
+      [-side, h],
+      [side, -h],
+      [-side, -h],
+    ])
+  }
+  for (const pad of plan.pads) {
+    const p = at(pad.x, pad.y)
+    const size = sizeOf('pad', min)
+    const k = size / SIZE.pad
+    const text = `#${pad.channel}`
+    const w = textWidth(text, size) + 6 * k
+    const h = size * 1.1
+    const above = -16 * k - size * 0.35
+    put({ kind: 'pad', text, lines: [text], w, h, size }, p, [
+      [0, above],
+      [0, above - h * 0.6],
+      [0, 24 * k + h / 2],
+      [w / 2 + 28, 0],
+      [-w / 2 - 28, 0],
+      [0, above - h * 1.4],
+    ])
+  }
+  // The wire, the names, the pads; the limits stay last, as the drawing lays them.
+  return [...placed.slice(1), placed[0] as Label]
+}
+
+/* ---------- Extent and view box ---------- */
+
+export interface Box {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** The shadow under the plinth. */
+export function shadowFor(min: number, limits: string) {
+  const pl = plinthFor(limits, min)
+  return { cx: (corners.fl.x + corners.br.x) / 2, cy: corners.fl.y + pl.height + 4, rx: 470, ry: 26 }
+}
+
+/** Points that bound a skin drawn on the floor: the spine, widened by the fins and the tail. */
+function skinBounds(f: FloorFish): Point[] {
+  const r = f.width * 2.4
+  const pts: Point[] = []
+  for (const p of f.spine) for (const [dx, dy] of [[r, 0], [-r, 0], [0, r], [0, -r]] as const) pts.push(at(p.x + dx, p.y + dy))
+  return pts
+}
+
+/**
+ * The smallest box holding everything the picture draws at any moment of its timeline (the
+ * lid while open is the highest thing; a skin counts while it can still be seen), with the
+ * strokes' half-widths, at the smallest label size `min`.
+ */
+export function extent(fish: FloorFish[], labels: Label[], min: number, limits: string, step = 0.02): Box {
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  const add = (p: Point, pad = 0) => {
+    x0 = Math.min(x0, p.x - pad)
+    y0 = Math.min(y0, p.y - pad)
+    x1 = Math.max(x1, p.x + pad)
+    y1 = Math.max(y1, p.y + pad)
+  }
+  const pl = plinthFor(limits, min)
+  const c = corners
+  // The case, its walls (edges 3 wide) and the plinth.
+  for (const p of [c.fl, c.fr, c.bl, c.br]) {
+    add(p, 2)
+    add(up(p, ROOM), 2)
+  }
+  add({ x: c.fl.x, y: c.fl.y + pl.height })
+  add({ x: c.br.x, y: c.br.y + pl.height })
+  add({ x: c.fr.x, y: c.fr.y + pl.height })
+  const sh = shadowFor(min, limits)
+  add({ x: sh.cx - sh.rx, y: sh.cy - sh.ry })
+  add({ x: sh.cx + sh.rx, y: sh.cy + sh.ry })
+  for (let t = 0; t <= END + 1e-9; t += step) {
+    const lid = lidAt(t)
+    // The lid's outline is 4 wide; its front edge hangs 12 below.
+    for (const p of [lid.bl, lid.br, lid.fl, lid.fr]) add(p, 2)
+    add({ x: lid.fl.x, y: lid.fl.y + 12 })
+    add({ x: lid.fr.x, y: lid.fr.y + 12 })
+    for (const f of fish) {
+      const s = skinAt(f.index, t)
+      if (s.opacity <= 0) continue
+      // The skin's shadow is drawn 9, 13 further while it rests.
+      for (const p of skinBounds(f)) add({ x: p.x + s.dx, y: p.y + s.dy }, s.dy === 0 ? 14 : 0)
+    }
+  }
+  for (const l of labels) {
+    add({ x: l.x - l.w / 2, y: l.y - l.h / 2 })
+    add({ x: l.x + l.w / 2, y: l.y + l.h / 2 })
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+}
+
+/** The view box: the extent with a margin of 6 units. */
+export function viewBoxFor(box: Box): Box {
+  const m = 6
+  return { x: Math.floor(box.x - m), y: Math.floor(box.y - m), w: Math.ceil(box.w + 2 * m), h: Math.ceil(box.h + 2 * m) }
+}

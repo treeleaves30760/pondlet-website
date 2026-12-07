@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+# Review rounds (stills, motion frames, reports) are working material, kept out of the public
+# repository: `npm run shots -- --out review/round-<n>` makes them again.
+review/
+.demo/
+# Scratch output of the capture script (scripts/capture/capture.ps1).
+scripts/capture/out/
+scripts/capture/config/
+scripts/capture/pids.json
+scripts/capture/tmp.json

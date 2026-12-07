@@ -1,0 +1,258 @@
+name: cloudflare-domain
+# Puts the site on pondlet.treeleaves30760.com. `check` is read-only. `attach` is idempotent and
+# safe to re-run: it attaches the hostname to the Pages project, points a proxied CNAME at the
+# project, waits for the domain to become active and fetches both pages.
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "check: read-only report. attach: attach the hostname to pondlet-website and point DNS at it."
+        required: true
+        type: choice
+        default: check
+        options:
+          - check
+          - attach
+concurrency:
+  group: cloudflare-domain
+  cancel-in-progress: false
+env:
+  CF_API: https://api.cloudflare.com/client/v4
+  PROJECT: pondlet-website
+  ZONE_NAME: treeleaves30760.com
+  HOSTNAME_FQDN: pondlet.treeleaves30760.com
+  CNAME_TARGET: pondlet-website.pages.dev
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Write API helpers
+        run: |
+          cat > "$RUNNER_TEMP/cf.sh" <<'SH'
+          # Sourced by the steps below. Never enable `set -x`: the token is in the curl arguments.
+          set -euo pipefail
+          RESP="$RUNNER_TEMP/cf-response.json"
+          HTTP_CODE=000
+
+          # Print a line to the log and to the job summary.
+          out() { printf '%s\n' "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+
+          # Stop with a clear message when a secret is missing.
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name:-}" ]; then
+              out "Repository secret \`$name\` is not set (Settings → Secrets and variables → Actions)."
+              echo "::error::Repository secret $name is not set"
+              exit 1
+            fi
+          done
+
+          # api METHOD PATH [JSON]: calls the v4 API; the body lands in $RESP and the status in
+          # $HTTP_CODE. Succeeds only when the response says success: true.
+          api() {
+            local method=$1 route=$2 data=${3-}
+            local args=(-sS -o "$RESP" -w '%{http_code}' -X "$method"
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+            if [ -n "$data" ]; then args+=(-H 'Content-Type: application/json' --data "$data"); fi
+            : > "$RESP"
+            HTTP_CODE=$(curl "${args[@]}" "$CF_API$route") || HTTP_CODE=000
+            if [ "$(jq -r '.success // false' "$RESP" 2>/dev/null)" = true ]; then return 0; fi
+            return 1
+          }
+
+          # report WHAT: explain the last failed call with the API's errors[] messages.
+          report() {
+            local what=$1 msgs
+            msgs=$(jq -r '.errors[]? | "\(.code): \(.message)"' "$RESP" 2>/dev/null || true)
+            if [ -z "$msgs" ]; then msgs=$(head -c 500 "$RESP" 2>/dev/null || true); fi
+            if [ -z "$msgs" ]; then msgs="(no response body)"; fi
+            echo "::error::$what failed (HTTP $HTTP_CODE): $(printf '%s' "$msgs" | tr '\n' ' ')"
+            {
+              echo
+              echo "**$what failed (HTTP $HTTP_CODE)**"
+              echo
+              echo '```'
+              echo "$msgs"
+              echo '```'
+              if [ "$HTTP_CODE" = 401 ] || [ "$HTTP_CODE" = 403 ]; then
+                echo
+                echo "The token lacks a permission for this call. It needs Account → Cloudflare Pages → Edit and Zone → DNS → Edit for $ZONE_NAME."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+
+          # must WHAT METHOD PATH [JSON]: api, or report and stop.
+          must() {
+            local what=$1; shift
+            api "$@" || { report "$what"; exit 1; }
+          }
+
+          PROJECTS="/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          SH
+
+      - name: Check
+        if: inputs.action == 'check'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          . "$RUNNER_TEMP/cf.sh"
+          failed=0
+          out "## Cloudflare custom domain check (read-only)"
+          out ""
+          out "### Pages project \`$PROJECT\` custom domains"
+          out ""
+          if api GET "$PROJECTS/$PROJECT/domains"; then
+            if [ "$(jq '.result | length' "$RESP")" -eq 0 ]; then
+              out "No custom domains."
+            else
+              out "| Domain | Status | Validation | Verification |"
+              out "| --- | --- | --- | --- |"
+              out "$(jq -r '.result[] | "| \(.name) | \(.status // "-") | \(.validation_data.status // "-") | \(.verification_data.status // "-") |"' "$RESP")"
+            fi
+          else
+            if [ "$HTTP_CODE" = 404 ]; then
+              out "Project \`$PROJECT\` not found. The \`ci\` workflow creates it on the next push to \`main\` (once the secrets exist)."
+            fi
+            report "List custom domains of Pages project $PROJECT"
+            failed=1
+          fi
+
+          out ""
+          out "### Zone \`$ZONE_NAME\`"
+          out ""
+          zid=""
+          if api GET "/zones?name=$ZONE_NAME"; then
+            zid=$(jq -r '.result[0].id // empty' "$RESP")
+            if [ -n "$zid" ]; then
+              out "Zone id: \`$zid\`"
+            else
+              out "The token cannot see zone \`$ZONE_NAME\` (empty result)."
+              echo "::error::Zone $ZONE_NAME is not visible to the token"
+              failed=1
+            fi
+          else
+            report "Look up zone $ZONE_NAME"
+            failed=1
+          fi
+
+          if [ -n "$zid" ]; then
+            out ""
+            out "### DNS record \`$HOSTNAME_FQDN\`"
+            out ""
+            if api GET "/zones/$zid/dns_records?name=$HOSTNAME_FQDN"; then
+              if [ "$(jq '.result | length' "$RESP")" -eq 0 ]; then
+                out "No DNS record."
+              else
+                out "| Type | Content | Proxied |"
+                out "| --- | --- | --- |"
+                out "$(jq -r '.result[] | "| \(.type) | \(.content) | \(.proxied) |"' "$RESP")"
+              fi
+            else
+              report "List DNS records for $HOSTNAME_FQDN"
+              failed=1
+            fi
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::One or more Cloudflare API calls failed; see the job summary."
+            exit 1
+          fi
+
+      - name: Attach
+        if: inputs.action == 'attach'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          . "$RUNNER_TEMP/cf.sh"
+          out "## Attach \`$HOSTNAME_FQDN\` to \`$PROJECT\`"
+          out ""
+
+          if ! api GET "$PROJECTS/$PROJECT"; then
+            if [ "$HTTP_CODE" = 404 ]; then
+              out "Project \`$PROJECT\` does not exist yet: let the \`ci\` workflow deploy \`main\` first."
+            fi
+            report "Look up Pages project $PROJECT"
+            exit 1
+          fi
+
+          # (a) Register the hostname on the project before DNS points at it: a CNAME to a Pages
+          # project that has not registered the hostname can fail with a Cloudflare 522.
+          must "List custom domains of Pages project $PROJECT" GET "$PROJECTS/$PROJECT/domains"
+          if jq -e --arg h "$HOSTNAME_FQDN" 'any(.result[]; .name == $h)' "$RESP" > /dev/null; then
+            out "- (a) Already attached to \`$PROJECT\`."
+          else
+            must "Add $HOSTNAME_FQDN to $PROJECT" POST "$PROJECTS/$PROJECT/domains" \
+              "$(jq -nc --arg h "$HOSTNAME_FQDN" '{name: $h}')"
+            out "- (a) Attached to \`$PROJECT\` (status: $(jq -r '.result.status // "unknown"' "$RESP"))."
+          fi
+
+          # (b) Create or correct the proxied CNAME.
+          must "Look up zone $ZONE_NAME" GET "/zones?name=$ZONE_NAME"
+          zid=$(jq -r '.result[0].id // empty' "$RESP")
+          if [ -z "$zid" ]; then
+            echo "::error::Zone $ZONE_NAME is not visible to the token"
+            out "Zone \`$ZONE_NAME\` is not visible to the token."
+            exit 1
+          fi
+          record=$(jq -nc --arg h "$HOSTNAME_FQDN" --arg t "$CNAME_TARGET" \
+            '{type: "CNAME", name: $h, content: $t, proxied: true}')
+          must "List DNS records for $HOSTNAME_FQDN" GET "/zones/$zid/dns_records?name=$HOSTNAME_FQDN"
+          count=$(jq '.result | length' "$RESP")
+          if [ "$count" -eq 0 ]; then
+            must "Create DNS record $HOSTNAME_FQDN" POST "/zones/$zid/dns_records" "$record"
+            out "- (b) Created CNAME \`$HOSTNAME_FQDN\` → \`$CNAME_TARGET\` (proxied)."
+          elif [ "$count" -eq 1 ]; then
+            rid=$(jq -r '.result[0].id' "$RESP")
+            rtype=$(jq -r '.result[0].type' "$RESP")
+            rcontent=$(jq -r '.result[0].content | ascii_downcase | rtrimstr(".")' "$RESP")
+            rproxied=$(jq -r '.result[0].proxied' "$RESP")
+            if [ "$rtype" = CNAME ] && [ "$rcontent" = "$CNAME_TARGET" ] && [ "$rproxied" = true ]; then
+              out "- (b) DNS is already CNAME \`$CNAME_TARGET\` (proxied)."
+            else
+              must "Update DNS record $HOSTNAME_FQDN" PATCH "/zones/$zid/dns_records/$rid" "$record"
+              out "- (b) Updated DNS from $rtype \`$rcontent\` (proxied: $rproxied) to CNAME \`$CNAME_TARGET\` (proxied)."
+            fi
+          else
+            out "- (b) $count DNS records exist for \`$HOSTNAME_FQDN\`; remove the extras by hand so only one remains."
+            echo "::error::$count DNS records exist for $HOSTNAME_FQDN"
+            exit 1
+          fi
+
+          # (c) Wait up to about five minutes for the custom domain to become active.
+          out ""
+          out "### Custom domain status"
+          out ""
+          status=unknown
+          for attempt in $(seq 1 20); do
+            must "Get custom domain $HOSTNAME_FQDN" GET "$PROJECTS/$PROJECT/domains/$HOSTNAME_FQDN"
+            status=$(jq -r '.result.status // "unknown"' "$RESP")
+            validation=$(jq -r '.result.validation_data.status // "-"' "$RESP")
+            verification=$(jq -r '.result.verification_data.status // "-"' "$RESP")
+            out "- attempt $attempt/20: status \`$status\` (validation: $validation, verification: $verification)"
+            if [ "$status" = active ]; then break; fi
+            if [ "$attempt" -eq 1 ]; then
+              # Ask Pages to re-check now that DNS points here; harmless if it is already checking.
+              api PATCH "$PROJECTS/$PROJECT/domains/$HOSTNAME_FQDN" '{}' \
+                || echo "::warning::Retrying domain validation failed (HTTP $HTTP_CODE); continuing to poll."
+            fi
+            if [ "$attempt" -lt 20 ]; then sleep 15; fi
+          done
+
+          # (d) Fetch both pages.
+          out ""
+          out "### Live check"
+          out ""
+          out "HTTP status 000 means the request itself failed."
+          for path in / /zh-tw/; do
+            got=$(curl -sS -o /dev/null -w '%{http_code}|%{content_type}' --max-time 30 "https://$HOSTNAME_FQDN$path" || true)
+            out "- \`https://$HOSTNAME_FQDN$path\`: ${got%%|*}, content-type \`${got#*|}\`"
+          done
+
+          if [ "$status" != active ]; then
+            echo "::error::$HOSTNAME_FQDN is still '$status' on $PROJECT after about five minutes. Re-run attach (it is idempotent) or check later."
+            exit 1
+          fi

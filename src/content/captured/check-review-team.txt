@@ -1,0 +1,2 @@
+note: developer: Codex is started with -c check_for_update_on_startup=false so it opens on its prompt, not on an update prompt (for this run only; config.toml is not written)
+ok D:\Github\all-code-program\pondlet-website\.demo\examples\review-team\pondlet.toml: 3 agent(s), 4 channel(s), 1 wire(s), 1 workflow(s)

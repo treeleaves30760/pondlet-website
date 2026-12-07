@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pondlet.treeleaves30760.com/sitemap.xml

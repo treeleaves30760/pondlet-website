@@ -1,0 +1,40 @@
+ pondlet  1:agents  2:team  │  ◆ 1  ● 1 17:55
+╭─┐agents 3┌─────────────────────┐up┌─┐down┌─╮
+│ name              state    age  last       │
+│ ◆ review-team     blocked  3/3 up          │
+│   ○ lead          idle     14s  → user     │
+│▌  ├─ ● developer  working  15s             │
+│   └─ ◆ reviewer   blocked  14s  → lead     │
+│                                            │
+│                                            │
+│                                            │
+│                                            │
+│                                            │
+│                                            │
+│                                            │
+╰─┘⏎ attach└─┘message└─┘stop└─┘x remove└─────╯
+╭─┐developer ● working┌───────────┐⏎ attach┌─╮
+│ state from osc, 15s ago · pid 38064        │
+│ posted on #review                          │
+│ developer> [from user]keep working on the  │
+│                                            │
+│ got: [from user]keep working on the cache  │
+│   editing src/store.rs                     │
+│   editing src/lib.rs                       │
+│   test cache::cache_tests_3 ... ok         │
+│   editing src/cache.rs                     │
+│   editing src/store.rs                     │
+│   test cache::lib_6 ... ok                 │
+│   editing src/cache_tests.rs               │
+│   editing src/cache.rs                     │
+╰─┘message└──────────────────────────────────╯
+╭─┐inbox · developer┌─┐w board┌──┐v reports┌─╮
+│ no mail waiting · 3 in all                 │
+│ 15s user (delivered) keep working on the…  │
+│ 23s #tasks · user (delivered) fix the…     │
+│ 39s briefing from pondlet (delivered) You… │
+│                                            │
+│                                            │
+│                                            │
+╰─┘message└─────────────────────┘c #channel└─╯
+ ⏎ attach · m message          ? help  q quit

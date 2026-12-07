@@ -1,0 +1,15 @@
+review-team  ws-nv4vnv89  blocked  3 running  …\.demo\review-team
+AGENT     STATE    SOURCE   INBOX  PASTE  PID    LAST
+reviewer  blocked  osc 15s  -      on     23536  blocked → lead: which…
+
+reviewer  blocked (osc, 15s ago)
+  parent    lead
+  process   pid 23536  t-3  output 15s ago
+  paste     bracketed paste on (?2004)
+  hooks     not installed: pondlet has no hooks for 'powershell'; it has hooks
+            for claude, codex, gemini, qwen, droid only: set hooks = "<tool>"
+            if the program is one of those under another name
+  briefing  briefed 38s ago (message #3)
+  inbox     0 waiting, 0 unconfirmed, 3 in all
+  report    blocked → lead (delivered, 15s ago): which database should the
+            cache use: Postgres or SQLite?

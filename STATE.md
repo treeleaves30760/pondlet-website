@@ -1,0 +1,228 @@
+# pondlet-website — handover state
+
+Date: 2026-12-05. Built, given an outside design review three times (round 3, the scores of round 5, round 7),
+and reworked after each. Internal review rounds 3 to 8 were kept in `review/` (stills, motion
+frames and contact sheets; not in the repository: `npm run shots` makes them again). Not
+deployed. Captures and facts are from pondlet at c6a3950.
+
+## Round 9 (stopped early on 2026-12-05)
+
+- **Point 7 (zh performance), done and committed.** Cause underneath: vite-ssg mounted with
+  `createApp` (no `hydration: true`), so the prerendered DOM was thrown away and the page was
+  laid out twice; every lazy-hydration strategy in HomePage.vue was moot. Fixed (`main.ts`), plus
+  `content-visibility: auto` on sections below the first screen, the Chinese faces split per
+  weight into first-screen files (preloaded) and rest files (added after the first paint,
+  `fonts-rest.ts`), Noto in the code font stack, no module preloads. Lighthouse 12.8.2 mobile,
+  same machine: before en 91–93 / zh 76–77 (LCP 3.9 s, TBT 330–360 ms); after en 93 / zh 86–90
+  (LCP 3.2–3.3 s, TBT 150–230 ms). Not yet a steady 90. The remaining blocking time includes a
+  Chrome-internal pass (`AIPageContentGenerationMainFrame`) that lays the whole page out ~1.5 s
+  after load (79 ms on zh, 38 ms on en, observed).
+- **Points 1 and 5 (graduation case), fixed in code, committed, not yet tested or re-shot.**
+  Geometry moved to `src/pond/terrarium.ts`; the view box is computed from everything drawn at
+  any moment (lid up included), skins fade before they reach the lid's height, labels are never
+  under 11 CSS px (measured: 11.1 px at 360, 11.2 at 1100, 12.1 at 1440, 14.0 at 2560) and are
+  placed by rule clear of each other; the svg fills its column at every width measured (360,
+  768, 1100, 1440, 2560). The test asked for (extent inside view box, labels apart) is NOT written.
+- **Point 4 (360 stills), found, not fixed:** the page is right; the capture is wrong. Chrome's
+  full-page capture repeats from 16,384 px; the 360 page is ~21,500 px tall. Stills must be taken
+  in slices (clip under 16,384) and stitched, or viewport by viewport. Not done.
+- **Points 2, 3, 6, 8: not started.** No round-9 stills, no phone walk-through.
+
+## What the site is
+
+One idea: **a pond seen from above is the live picture of a team, and beside it is the text
+pondlet really printed.** The pond is an illustration (SVG, labelled as a drawing); every fact
+sits in a terminal panel docked on the water, and every line in it is a file pondlet wrote.
+Every section opens on the water (a ripple above its heading) and the footer returns to it.
+
+Sections, in order (`src/pages/HomePage.vue`):
+
+1. **Hero** — open water from edge to edge in both themes; the headline on it in three set
+   lines; the school of koi around it, a shore of stones, "you" beyond it. Two-sentence lede,
+   two buttons, one status line (pre-alpha, build from source, tried with Codex only, with open
+   problems, and a link to Status). Docked on the water: four chapter tabs (each with a dot per
+   moment), previous moment, play/pause, next moment, and the transcript (real `pondlet`
+   output). It plays by itself while on screen and loops until the visitor takes the controls;
+   under reduced motion it is still. On a phone the pond is a strip of 40% of the screen pinned
+   under the header, with the tabs and transcript below it.
+2. **One file says who is on the team** — four example teams; the real `pondlet.toml` (wrapped
+   lines hang at their own indentation), a still pond, a legend, the real `pondlet check`. Five
+   words are lit once each while the section is on screen (bar and background on the lines;
+   nothing is dimmed). On a phone the pond is pinned while the words and the file scroll.
+3. **It types for you, at the right moment** — drawn first: a message waits at the bank while
+   its fish works, and goes in once the fish is idle; the four steps light in time. Then the
+   five states as small looping pictures of their behaviour, the table under them as reference,
+   and the message headers. CSS only; this section is never hydrated.
+4. **Watch it in a terminal, or in a browser tab** — `pondlet page` (developer selected, its
+   terminal full, inbox filled), light and phone as a set; `pondlet tui` as coloured text; the
+   dashboard template with the digest and changes mods (a real `git status`: one file
+   modified, one new); layouts and mods.
+5. **Try it today, from source** — eight steps with real output and copy buttons: build, go to
+   your project, init, check, up, run, watch (`pondlet tui` and `pondlet page`, each in its own
+   terminal), down.
+6. **When the team outgrows the pond** — a tall glass case with a lid, sticky beside six pairs
+   of real lines (`pondlet.toml` against the `terrarium.yaml` pondlet wrote). Four numbered
+   steps light in turn: seen from above; tipped into the case; the agent CLIs leave (koi become
+   empty outlines, their name tags stay); the lid closes, and the glass names what stays
+   (roles, channels, wire, limits). The four "lost" lines in full, the other ten behind a
+   disclosure; the Chinese page puts a Chinese gloss above each English line. Under reduced
+   motion the finished case with a caption that says what it shows.
+7. **Where it stands** — the Codex facts (below), built, not yet, what it will not be.
+8. Footer on the water: the closing line, the one note about the stand-ins (the asterisks on
+   the page point to it), links.
+
+## Round 7: set pieces, five lines each
+
+**Koi (everywhere).** View: from above. Beats: swims, turns, rests. What moves: a spine chain
+that follows its head with a bend limit (`sim.ts`, MAX_BEND 0.16) or, in scenes driven by time or
+scroll, a body laid back along the head's own path (`path.ts`); a travelling wave, fins that open
+and close, a fanning tail, patches clipped to the body, a soft shadow. Reduced motion: the resting
+pose. Phone: the same drawing; tags placed by rule (`tags.ts`) with leader lines, never on a fish,
+a pad or a pad label.
+
+**Hero.** View: open water edge to edge, the replay docked on it. Beats: the four chapters.
+What moves: the school; a ring where the pointer is and the nearest idle fish turning to it (mouse
+moves, any tap; never a fish whose state the replay set). Reduced motion: the still pond, no
+pointer reaction. Phone: headline, lede, buttons, then the pond pinned under the header and the
+replay; tabs two by two. Pause stops the replay and every ambient CSS animation; a chapter click
+keeps it paused.
+
+**Delivery.** View: full-bleed water, a bank on your side, the message at its edge, the fish
+working in open water, `#review` on a pad. Beats: wait; gather into one; the fish comes to the
+bank idle and the message goes in; it starts work and the message is marked delivered. What
+moves: scrubbed by scroll (sticky scene in a 140vh track), reversible; the step texts light with
+the beat. Reduced motion: the last beat as a still with all four steps shown. Phone: a square
+scene and only the current step's text.
+
+**Five states.** View: five tiles on water, each with its glyph and name. Beats: a loop per state
+(blocked: at the bank, rings; working: fast circuit, wake; done: a leaf floats clear of the head;
+idle: drifting; unknown: still). What moves: the koi on a path inside its tile (a rAF clock, only
+while visible). Reduced motion: one still frame per tile. Phone: one column. The table and the
+message headers stay under them.
+
+**Graduation.** View: one oblique three-quarter view of a glass terrarium, the pond lying on its
+floor in the same projection. Beats: the team in its case; each agent CLI's skin lifts off its koi
+and drifts up, leaving a clear outline; the lid comes down as one motion; roles on the outlines,
+channels on the pads, the wire between developer and reviewer, the limits on the case. What moves:
+one clock (7 s, rAF), played once in view, "Again" replays. Reduced motion: the end with its
+caption. Phone: the same drawing at full width, steps under it.
+
+**Section openers.** The site's koi (generated from the same geometry into
+`public/koi-opener.svg`) crosses above each heading with scroll (scroll-driven animation; resting
+at the start where unsupported or under reduced motion). The footer koi is KoiArt; the 404 koi
+comes from `scripts/koi-path.ts`; its words now say "This page has swum off".
+
+## Round 5 (the review's scores and 21 points), point by point
+
+| # | Point | What changed |
+|---|---|---|
+| 1 | Private path in captures | Every capture and page screenshot retaken. A `subst` drive does not help: pondlet prints the canonical path, so `P:\review-team` came out as the scratch folder again. The teams were made in `D:\Github\all-code-program\pondlet-website\.demo` (ignored by git, deleted afterwards), which names no user, temp or staging folder. The team folder is a git repository with one modified and one new file. `shown()` renames nothing now. `test/captures.test.ts` and a new built-site test fail on `Users\`, `AppData`, `scratchpad`, `website-run`, `Temp\` and the machine name in HTML, JS and CSS |
+| 2 | Codex statement | Status says, once: two-agent team with Codex 0.171.0; later with 0.174.0 a typed message was not submitted; `run = ["codex"]` failed on Windows (os error 193); both being fixed, neither merged. Hero line: "tried with one real agent CLI, Codex, with open problems". The old PATH note in "Try it" is gone (Status covers it) |
+| 3 | Delivery condition | The Wait step: no hooks and no OSC state signal means nothing typed unless `deliver = "unconfirmed"` |
+| 4 | Graduation picture | The koi become dashed empty outlines; the glass then names roles, channels, wire, limits |
+| 5 | Inbox return marks | The stand-in team's `role_text` is one line each (capture.ps1); no retouching |
+| 6 | Delivery and states drawn | See section 3 above |
+| 7 | Pond in every section | Ripple opener on every section head; lily-pad bullets in Status; delivery and state drawings; footer on the water with a koi; 404 in Recursive with a koi |
+| 8 | Graduation | Taller case (viewBox 1000x820) with lid, handle and front edge; sticky at ≥1100 px; four-step sequence (0.9 / 1.9 / 1.7 / 1.5 s) with numbered labels; hang at own indentation; losses collapsed; Chinese glosses |
+| 9 | Hero school | Fish keep a minimum distance (two half-lengths plus room for a tag); a tag that would land on another fish moves above its fish; the done leaf is 40% smaller and beside the shoulder; previous/next controls; fins and tail have rays and a translucent membrane |
+| 10 | Hero text | One status line with a link; one stand-in note in the footer, asterisks where needed |
+| 11 | Lead page capture | Recaptured at 1100x700 @2.25 with developer selected: terminal full, inbox filled |
+| 12 | Phone | Pinned pond strip in the hero and the team section |
+| 13 | Labels | Pond labels scale so no label is under 12.5 px; pad labels stay inside the picture; code never under 11 px (wide TUI and transcript scroll instead) |
+| 14 | Navigation | Current section beside the name at every width; below 1100 px a menu (a `<details>`, works without script) with sections, language and a theme switch (stored in localStorage); header hydrates when idle |
+| 15 | Touch targets | Standalone document links 44 px tall |
+| 16 | Tour contrast | No dimming: unlit lines keep their normal colours; lit lines get a 5 px bar and a background; the tour runs once |
+| 17 | Play button | `aria-pressed` removed; the label says what it does |
+| 18 | Reduced motion graduation | The finished case is shown with its caption (also announced, `aria-live`, when the sequence ends) |
+| 19 | Try it | `cd path/to/your-project` step; tui and page in separate blocks, "each in a terminal of its own" |
+| 20 | Chinese line breaks | keep-all on Chinese headings, tabs and labels; `text-wrap: pretty` on paragraphs, `balance` on headings; comma after "coding agent" dropped; 你交代 → 交代 |
+| 21 | Chinese wording | All listed replacements made; 牠 for fish; only the bold Chinese face is preloaded |
+
+## Sizes and scores (2026-12-05, after round 7)
+
+Stylesheet 15.8 KB gzipped (budget raised to 24 KB); entry script 78.2 KB gzipped (80 KB);
+largest later chunks: captures 6.5 KB, GraduateSection 4.9 KB, DeliverySection 4.5 KB (20 KB).
+
+Lighthouse 12 mobile (scratch gzip server): en 92 / a11y 97 / best practices 100 / SEO 100
+(FCP 2.5 s, LCP 2.8 s, TBT 70 ms, CLS 0); zh 77 / 97 / 100 / 100 (FCP 2.7 s, LCP 3.9 s, TBT
+320 ms, CLS 0). The one contrast failure is still the TUI frame's grey (ANSI 245 on 237, 3.29:1).
+
+Frame times, headed Chrome 1440x900, 8 s each (the display runs at 160 Hz, 6.25 ms a frame):
+hero replay median 6.3 ms, worst 6.5 ms; delivery scrubbed down and back median 6.2, worst 6.5;
+graduation median 6.2, worst 6.4. No frame over 20 ms, no long animation frame.
+
+Focus ring on water (#f2fbf8, set on the hero, header, delivery and footer), against the
+lightest 2 % of water pixels in the stills: hero 3.31:1 light / 3.44:1 dark; delivery 5.35:1;
+footer 4.39:1. The header is dark in both themes. Pond labels at full opacity: dark #cfe3d8 on
+#10302d 10.5:1; light #eaf2ec on #2b6b64 5.4:1.
+
+Page height at 1440 (en): 13,900 before round 7; 14,834 mid-round;
+14,149 at the end. **Not the fifth lower that was the target** (see weak parts).
+
+Overflow at 360, 768, 1440 and 2560, both languages and themes: 0 px.
+
+## Review round 6
+
+Found in the round-5 review and fixed: a 328 px overflow at 768 (the Start grid's single column
+was `1fr` and let the new block wrapper grow); the state pictures turned about the wrong point
+(SVG `transform-origin` against a view box that does not start at 0 0: every turning group now
+holds an invisible circle centred on its origin); the strip's fish swam away from its message;
+the wake did not orbit with its fish; the section opener read as an eye (now a line of ripples);
+the chapter tabs were squeezed into three lines by the play button (icon-only above 640 px);
+Chinese ledes broke inside words (管/理): keep-all on ledes.
+
+Phone sequences show the hero's pond staying under the header while a chapter plays, and the
+team pond pinned while a word is lit.
+## Claims a reader could act on, and what makes them true
+
+| Claim | Backed by |
+|---|---|
+| `git clone https://github.com/treeleaves30760/pondlet`, `cd pondlet`, `cargo build --release` | public clone at c6a3950 built on 2026-12-05, `pondlet 0.0.1` |
+| The commands in "Try it" and their output | run against that release binary; outputs in `src/content/captured/`, exit codes in `_commands.txt` |
+| pondlet ran with the real Codex CLI 0.171.0 and 0.174.0 on Windows (two-agent team, `run = ["codex"]`, each message typed, submitted and answered, with and without hooks); not yet seen: briefing, `pondlet report` by Codex, wire, workflow run; no other agent CLI; nothing on Linux or macOS | the project's record of the Codex test runs, 5 Dec 2026, after c6a3950 |
+| Text goes in as one bracketed paste; nothing typed into a program without bracketed paste; Enter only once the screen shows the text; not within 10 s: Enter not pressed, "typed, not sent"; hooks silent 30 s: not ready; Codex started with its update prompt off for that run | pondlet `docs/concepts.md`, `docs/troubleshooting.md`, `docs/state-sources.md` at c6a3950 |
+| An agent with neither hooks nor OSC 7501 gets no typed delivery unless `deliver = "unconfirmed"` | pondlet `docs/concepts.md` at c6a3950, the delivery rule, step 1 |
+| Graduation lines, the 14 losses, KohakuTerrarium 2.2.0 loader | the real `graduate --to kt` output and files; docs/graduate.md |
+
+Captured output is shown exactly as captured (`src/content/shown.ts` only trims). The paths in
+it are `D:\Github\all-code-program\pondlet-website\.demo\…`, the folder the teams were made in.
+**Correction of the round-4 state:** it said the page screenshots showing the scratch path were
+acceptable. They were not: they showed a user-profile temp folder. All were retaken (point 1).
+
+## Stack and dependencies
+
+Vite 8, Vue 3.5, TypeScript, vite-ssg, `@unhead/vue`, vitest, eslint, playwright-core (system
+Chrome for shots, WebP, social images, motion frames). Font sources (dev only, subsets
+committed): `@fontsource-variable/recursive`, `@fontsource/noto-sans-tc`. `subset-font`.
+Python 3 + fontTools for merging CJK chunks (`npm run fonts`). No new dependency in round 5.
+
+## Commands
+
+`npm run dev | build | lint | typecheck | test | test:dist`, `npm run fonts`,
+`node scripts/og.mjs` (after a build; then build again), `node scripts/images.mjs out name=file.png[@width] …`,
+`npm run shots -- --out review/round-<n>`, `node scripts/motion.mjs --out review/round-<n>/motion`,
+`npx vite-node scripts/koi-path.ts` (the 404 page's koi).
+
+## Weak parts (most serious first)
+
+1. **Page height.** 14,149 px at 1440 against about 11,100 asked. The delivery scene's scroll
+   track (140vh) and the larger state tiles added height; a layout pass took 510 px
+   off Screens, Start and Team. What is left needs a content decision: the TUI at a capped size
+   (now it fills 1346 px at 21.5 px type), the graduation's six line pairs or the Start outputs
+   behind disclosures.
+2. **Captures are stand-ins.** pondlet has run with the real Codex; whether a real Codex team will
+   be captured for the site is not yet decided.
+3. **zh mobile performance** 77 (LCP 3.9 s, TBT 320 ms on simulated slow 4G).
+4. **The graduation's skins** rise inside the open case and fade before the lid; at phone width
+   the outlines and labels are small.
+5. **Hero tags on a phone** sit close together when lead and developer swim side by side (they do
+   not overlap; they touch).
+6. **The section-opener koi** is a background image moved by scroll-driven animation: Firefox and
+   Safari without `animation-timeline` show it resting at the start of the line.
+7. **Paths in the captures** show `D:\Github\all-code-program\pondlet-website\.demo\…` (a
+   neutral folder is not yet decided).
+8. No person has used it with a keyboard in Firefox/Safari, a screen reader or a real phone.
+
+## Not done
+
+No deploy. No real-device test. No capture of a real agent CLI (not yet decided).

@@ -1,0 +1,5 @@
+review-team  ws-nv4vnv89  idle  3 running  …\pondlet-website\.demo\review-team
+AGENT      STATE  SOURCE  INBOX  PASTE  PID    LAST
+developer  idle   osc 2s  -      on     38064
+lead       idle   osc 2s  -      on     40244
+reviewer   idle   osc 2s  -      on     23536

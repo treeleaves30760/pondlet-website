@@ -1,0 +1,6 @@
+TEMPLATE          WHAT IT IS
+dev-and-reviewer  a developer and a reviewer, no lead; each turn is reviewed
+review-team       lead, developer, reviewer on channels; a review workflow
+conductor         the built-in conductor runs a coder and a tester
+hierarchy         lead > architect > coder, tester; a writer; two wires
+next: pondlet init --template <name>

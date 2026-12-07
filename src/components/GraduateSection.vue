@@ -1,0 +1,601 @@
+<script setup lang="ts">
+/**
+ * Graduation, as a sequence a visitor can follow: the pond seen from above (1) tips back into a
+ * glass case (2); the agent CLIs leave it, their koi fading to empty outlines (3); the lid comes
+ * down (4) on what really carries over, named on the glass: roles, channels, the wire, limits.
+ * Beside it, sticky on a wide screen, the real lines of review-team's pondlet.toml are set
+ * against the real lines of the terrarium.yaml pondlet wrote. Then what does not carry over.
+ * Under reduced motion (or without script) the case is shown finished, with a caption that says
+ * what the picture shows.
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import Terrarium from './Terrarium.vue'
+import RichText from './RichText.vue'
+import TermText from './TermText.vue'
+import { capture, teamFiles } from '@/content/captures'
+import { commands, site } from '@/content/site'
+import { lossGroups, MAP, mapLines } from '@/content/graduation'
+import { hangClass } from '@/content/hang'
+import { readTeam } from '@/content/teamfile'
+import { useI18n } from '@/i18n'
+
+const { t, locale } = useI18n()
+const team = readTeam(teamFiles['review-team'])
+const output = capture('gradReviewTeam')
+const groups = lossGroups(output)
+const lost = groups.find((g) => g.kind === 'lost')
+const rest = groups.filter((g) => g.kind !== 'lost')
+const restCount = rest.reduce((n, g) => n + g.lines.length, 0)
+const lines = (ls: string[]) => ls.map((text) => ({ text, hang: hangClass(text) }))
+const pairs = MAP.map((m, i) => {
+  const l = mapLines(m.id)
+  return { ...m, i, title: t.graduate.map.find((x) => x.id === m.id)?.title ?? m.id, toml: lines(l.toml), yaml: lines(l.yaml) }
+})
+const gloss = (kind: 'lost' | 'changed' | 'renamed', i: number) => (t.graduate.glosses[kind] as ReadonlyArray<string>)[i] ?? ''
+
+/** The terrarium's clock, in seconds; its end (and the state without script) is END. */
+const END = 7
+const time = ref(END)
+const motion = ref(false)
+const done = computed(() => time.value >= END)
+/** Which step the clock is in: the four labelled steps of the sequence. */
+const phase = computed(() => (time.value < 1 ? 0 : time.value < 3.6 ? 1 : time.value < 5.2 ? 2 : 3))
+const stage = ref<HTMLElement | null>(null)
+let observer: IntersectionObserver | null = null
+let frame = 0
+let started = 0
+
+function tick(now: number) {
+  if (!started) started = now
+  time.value = Math.min(END, (now - started) / 1000)
+  if (time.value < END) frame = requestAnimationFrame(tick)
+}
+
+function play() {
+  if (!motion.value) return
+  cancelAnimationFrame(frame)
+  started = 0
+  time.value = 0
+  frame = requestAnimationFrame(tick)
+}
+
+onMounted(() => {
+  motion.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!motion.value || !stage.value) return
+  time.value = 0
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        play()
+        observer?.disconnect()
+      }
+    },
+    { threshold: 0.5 },
+  )
+  observer.observe(stage.value)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  cancelAnimationFrame(frame)
+})
+</script>
+
+<template>
+  <section id="graduate" class="section graduate" aria-labelledby="graduate-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="graduate-title">{{ t.graduate.title }}</h2>
+        <RichText :text="t.graduate.lede" />
+      </div>
+
+      <div class="top" :class="{ motion, done }">
+        <div class="stage-col">
+          <figure ref="stage" class="stage-figure">
+            <Terrarium
+              :team="team"
+              :time="time"
+              :words="{ roles: t.graduate.stays.roles, channels: t.graduate.stays.channels, wire: t.graduate.stays.wire, limits: t.graduate.stays.limits }"
+              :limits="t.graduate.limits"
+            />
+            <ol class="steps" :aria-hidden="!motion">
+              <li v-for="(label, i) in t.graduate.steps" :key="i" :class="{ now: motion && !done && phase === i, past: phase > i || done }">
+                <span class="step-n">{{ i + 1 }}</span>{{ label }}
+              </li>
+            </ol>
+            <figcaption class="still" :class="{ shown: done }" aria-live="polite">{{ done ? t.graduate.still : '' }}</figcaption>
+            <div class="stage-foot">
+              <p class="cmd-line"><code>{{ commands.graduate }}</code></p>
+              <button v-if="motion" type="button" class="again" @click="play">{{ t.graduate.replay }}</button>
+            </div>
+          </figure>
+        </div>
+
+        <div class="map">
+          <h3>{{ t.graduate.mapTitle }}</h3>
+          <p class="files">
+            <code>{{ t.graduate.fromLabel }}</code>
+            <span aria-hidden="true">→</span>
+            <code>{{ t.graduate.toLabel }}</code>
+          </p>
+          <ol>
+            <li v-for="p in pairs" :key="p.id" :class="`r${p.i}`">
+              <h4>{{ p.title }}</h4>
+              <div class="pair">
+                <pre class="from"><span v-for="(l, j) in p.toml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
+                <pre class="to"><span v-for="(l, j) in p.yaml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="after">
+        <div class="keeps">
+          <h3>{{ t.graduate.keepsTitle }}</h3>
+          <ul>
+            <li v-for="k in t.graduate.keeps" :key="k">{{ k }}</li>
+          </ul>
+          <h3 class="why-title">{{ t.graduate.whyTitle }}</h3>
+          <p class="why">{{ t.graduate.why }}</p>
+        </div>
+
+        <div class="losses">
+          <h3>{{ t.graduate.lossesTitle }}</h3>
+          <section v-if="lost" class="group kind-lost" aria-labelledby="loss-lost">
+            <h4 id="loss-lost">
+              <span class="kind">{{ t.graduate.groups.lost }}</span>
+              <span class="count">{{ lost.lines.length }}</span>
+            </h4>
+            <ul>
+              <li v-for="(line, i) in lost.lines" :key="i">
+                <span v-if="gloss('lost', i)" class="gloss">{{ gloss('lost', i) }}</span>
+                <span :lang="locale === 'en' ? undefined : 'en'" class="said">{{ line }}</span>
+              </li>
+            </ul>
+          </section>
+          <details class="rest">
+            <summary>{{ t.graduate.more(restCount) }}</summary>
+            <section v-for="g in rest" :key="g.kind" class="group" :class="`kind-${g.kind}`" :aria-labelledby="`loss-${g.kind}`">
+              <h4 :id="`loss-${g.kind}`">
+                <span class="kind">{{ t.graduate.groups[g.kind] }}</span>
+                <span class="count">{{ g.lines.length }}</span>
+              </h4>
+              <ul>
+                <li v-for="(line, i) in g.lines" :key="i">
+                  <span v-if="gloss(g.kind, i)" class="gloss">{{ gloss(g.kind, i) }}</span>
+                  <span :lang="locale === 'en' ? undefined : 'en'" class="said">{{ line }}</span>
+                </li>
+              </ul>
+            </section>
+          </details>
+        </div>
+      </div>
+
+      <div class="details">
+        <details>
+          <summary>{{ t.graduate.output }}</summary>
+          <pre class="term"><span class="cmd">{{ commands.graduate }}</span>{{ '\n' }}<TermText :text="output" /></pre>
+        </details>
+        <details>
+          <summary>{{ t.graduate.file }}</summary>
+          <pre class="term"><TermText :text="capture('ktTerrarium')" /></pre>
+        </details>
+      </div>
+
+      <p class="honest">
+        <RichText tag="span" :text="t.graduate.honest" />
+        <a :href="site.docs.graduate">docs/graduate.md</a>
+        <a :href="site.kohakuTerrarium">KohakuTerrarium</a>
+      </p>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* On a wide screen the case stays beside the six pairs while they scroll past. */
+.stage-col {
+  position: sticky;
+  top: calc(3.75rem + 1.2rem);
+}
+
+.stage-figure {
+  margin: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: var(--step--1);
+  color: var(--ink-3);
+}
+
+.steps li {
+  display: grid;
+  align-content: start;
+  padding-top: 0.5rem;
+  border-top: 3px solid var(--line);
+  line-height: 1.35;
+}
+
+.steps li.past {
+  border-top-color: color-mix(in oklab, var(--teal) 45%, var(--line));
+  color: var(--ink-2);
+}
+
+.steps li.now {
+  border-top-color: var(--teal);
+  color: var(--ink);
+}
+
+.step-n {
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1;
+  font-weight: 700;
+  color: var(--teal-ink);
+}
+
+.still {
+  min-height: 3em;
+  padding-left: 0.9rem;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.still.shown {
+  border-left: 2px solid var(--teal);
+}
+
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+}
+
+.cmd-line code {
+  background: var(--term-bg);
+  color: var(--term-fg);
+  padding: 0.35em 0.8em;
+  font-size: var(--step--1);
+}
+
+/* The map: one pair of real lines per row; each lights once the lid is down. */
+.map h3 {
+  font-size: var(--step-1);
+}
+
+.again {
+  min-height: 2.75rem;
+  padding: 0.3rem 1rem;
+  border: 1.5px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.again:hover {
+  border-color: var(--teal);
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: baseline;
+  margin: 0.4rem 0 1rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.map ol {
+  list-style: none;
+  display: grid;
+  gap: 1.1rem;
+}
+
+.map h4 {
+  font-size: var(--step--1);
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+  color: var(--ink-2);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+/* Each line wraps under its own indentation (hang.ts), as the file is written. */
+.pair pre {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1, 'CASL' 0;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pair .from {
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.pair .to {
+  background: var(--term-bg);
+  color: var(--term-fg);
+  border-left: 3px solid var(--teal);
+}
+
+.motion .pair .to {
+  transition: border-left-color 0.5s ease;
+}
+
+.motion:not(.done) .pair .to {
+  border-left-color: var(--line-2);
+}
+
+.motion.done .pair .to {
+  animation: grad-glow 1.6s ease both;
+}
+
+@keyframes grad-glow {
+  0% {
+    box-shadow: inset 0 0 0 0 rgb(124 198 185 / 0);
+  }
+
+  35% {
+    box-shadow: inset 0 0 0 999px rgb(124 198 185 / 0.16);
+  }
+
+  100% {
+    box-shadow: inset 0 0 0 999px rgb(124 198 185 / 0);
+  }
+}
+
+.motion.done .map .r1 .to {
+  animation-delay: 0.25s;
+}
+
+.motion.done .map .r2 .to {
+  animation-delay: 0.5s;
+}
+
+.motion.done .map .r3 .to {
+  animation-delay: 0.75s;
+}
+
+.motion.done .map .r4 .to {
+  animation-delay: 1s;
+}
+
+.motion.done .map .r5 .to {
+  animation-delay: 1.25s;
+}
+
+.after {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  align-items: start;
+}
+
+.keeps h3,
+.losses h3 {
+  font-size: var(--step-1);
+  margin-bottom: 0.9rem;
+}
+
+.keeps ul {
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.keeps li {
+  padding-left: 1.6rem;
+  position: relative;
+}
+
+.keeps li::before {
+  content: '';
+  position: absolute;
+  left: 0.1rem;
+  top: 0.6em;
+  width: 0.8rem;
+  height: 0.45rem;
+  border-left: 2px solid var(--teal);
+  border-bottom: 2px solid var(--teal);
+  transform: rotate(-45deg) translateY(-30%);
+}
+
+.why-title {
+  margin-top: var(--space-3);
+}
+
+.why {
+  color: var(--ink-2);
+}
+
+.group {
+  margin-bottom: var(--space-3);
+}
+
+.group h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--line);
+  font-size: var(--step-0);
+}
+
+.kind {
+  font-weight: 700;
+}
+
+.count {
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1;
+  font-size: 0.85em;
+  color: var(--ink-3);
+}
+
+.kind-lost h4 {
+  border-bottom-color: var(--koi);
+}
+
+.kind-lost .kind {
+  color: var(--koi);
+}
+
+.kind-changed .kind {
+  color: var(--ink);
+}
+
+.kind-renamed .kind {
+  color: var(--teal-ink);
+}
+
+.group ul {
+  list-style: none;
+}
+
+.gloss {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--ink);
+  font-size: var(--step-0);
+  line-height: 1.55;
+}
+
+.said {
+  display: block;
+}
+
+.rest {
+  margin-top: var(--space-2);
+}
+
+.rest > summary {
+  margin-bottom: var(--space-2);
+}
+
+.group li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--step--1);
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 48em;
+}
+
+.details {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: var(--space-3);
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 0.5rem;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: '+';
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--line-2);
+  border-radius: 50%;
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1;
+  color: var(--teal-ink);
+}
+
+details[open] > summary::before {
+  content: '−';
+}
+
+details .term {
+  margin-top: 0.4rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.honest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin-top: var(--space-3);
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--koi);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+  max-width: 62em;
+}
+
+@media (max-width: 1099px) {
+  .top,
+  .after {
+    grid-template-columns: 1fr;
+  }
+
+  .stage-col {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+
+  .pair .to {
+    border-left: 0;
+    border-top: 3px solid var(--teal);
+  }
+
+}
+</style>

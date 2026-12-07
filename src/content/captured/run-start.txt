@@ -1,0 +1,8 @@
+started run-cgaz2ek1; the task is posted at #tasks
+run-cgaz2ek1  review  running
+  task      fix the failing test in parser.rs
+  route     enters at #tasks, finishes at #approved
+  rounds    0 of 6
+  time left 44m
+  started   2026-12-05 17:54:43 UTC+08:00 (0s ago) by user
+  waiting   mail for developer

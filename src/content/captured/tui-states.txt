@@ -1,0 +1,30 @@
+ pondlet  1:agents  2:team  │  ◆ 1 blocked  ● 1 working  ○ 1 idle                             17:55
+╭─┐agents 3┌───────────────────────────────────────────────────────────────────────────┐up┌─┐down┌─╮
+│ name              state    age  last                                                             │
+│ ◆ review-team     blocked  3/3 up · D:\Github\all-code-program\pondlet-website\.demo\review-team │
+│   ○ lead          idle     14s  → user: plan written to the board: one task for the developer…   │
+│▌  ├─ ● developer  working  14s                                                                   │
+│   └─ ◆ reviewer   blocked  14s  → lead: which database should the cache use: Postgres or SQLite? │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰─┘⏎ attach└─┘message└─┘stop└─┘x remove└──────────────────────────────────────────────┘c #channel└─╯
+╭─┐developer ● working┌─────────────────────────────────────────────────────────────────┐⏎ attach┌─╮
+│ state from osc, 14s ago · pid 38064 · no hooks                                                   │
+│   editing src/store.rs                                                                           │
+│   editing src/lib.rs                                                                             │
+│   test cache::cache_tests_3 ... ok                                                               │
+│   editing src/cache.rs                                                                           │
+│   editing src/store.rs                                                                           │
+│   test cache::lib_6 ... ok                                                                       │
+│   editing src/cache_tests.rs                                                                     │
+│   editing src/cache.rs                                                                           │
+╰─┘message└────────────────────────────────────────────────────────────────────────────────────────╯
+╭─┐inbox · developer┌─┐w board┌────────────────────────────────────────────────────────┐v reports┌─╮
+│ no mail waiting · 3 in all                                                                       │
+│ 15s user (delivered) keep working on the cache layer                                             │
+│ 23s #tasks · user (delivered) fix the failing test in parser.rs                                  │
+│ 39s briefing from pondlet (delivered) You are the developer. Tasks arrive from #tasks…           │
+╰─┘message└───────────────────────────────────────────────────────────────────────────┘c #channel└─╯
+ ⏎ attach · m message · s stop · x remove                                  L layout  ? help  q quit

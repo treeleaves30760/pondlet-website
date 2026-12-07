@@ -1,0 +1,131 @@
+name: ci
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main]
+  pull_request:
+env:
+  PAGES_PROJECT: pondlet-website
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: the sitemap's lastmod is the date of the last commit that changed the pages.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:dist
+      # Hand the tested bytes to the deploy job so it never rebuilds.
+      - name: Upload dist
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'treeleaves30760/pondlet-website'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: verify
+    # Production deploys only: pushes to main in this repository, never pull requests or forks.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'treeleaves30760/pondlet-website'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    steps:
+      # Until both secrets exist the job ends green and says why nothing was deployed.
+      - name: Check the Cloudflare secrets
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then missing="$missing CLOUDFLARE_API_TOKEN"; fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then missing="$missing CLOUDFLARE_ACCOUNT_ID"; fi
+          missing="${missing# }"
+          if [ -n "$missing" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Not deployed::not deployed: secrets missing ($missing)"
+            {
+              echo "## Cloudflare Pages deployment"
+              echo
+              echo "**Not deployed: secrets missing** ($missing). Add the repository secrets"
+              echo "(Settings → Secrets and variables → Actions), then re-run this workflow."
+              echo "The site was built and tested; nothing was published."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Checkout and npm ci only to get the wrangler pinned in package-lock.json.
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+      - name: Download dist
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Ensure the Pages project exists
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/project.json"
+          code=$(curl -sS -o "$body" -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")
+          case "$code" in
+            200)
+              echo "Pages project $PAGES_PROJECT exists."
+              ;;
+            404)
+              echo "Pages project $PAGES_PROJECT not found; creating it."
+              npx wrangler pages project create "$PAGES_PROJECT" --production-branch main
+              ;;
+            *)
+              echo "::error::Looking up Pages project $PAGES_PROJECT failed with HTTP $code"
+              jq -r '.errors[]? | "  \(.code): \(.message)"' "$body" 2>/dev/null || cat "$body"
+              exit 1
+              ;;
+          esac
+      - name: Deploy to Cloudflare Pages
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/wrangler-output.ndjson"
+          npx wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-dirty=false
+          url=$(jq -r 'select(.type == "pages-deploy-detailed") | .url // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          alias_url=$(jq -r 'select(.type == "pages-deploy-detailed") | .alias // empty' "$WRANGLER_OUTPUT_FILE_PATH" 2>/dev/null | tail -n 1 || true)
+          {
+            echo "## Cloudflare Pages deployment"
+            echo
+            echo "- Project: \`$PAGES_PROJECT\` (branch \`main\`, commit \`$GITHUB_SHA\`)"
+            echo "- Deployment URL: ${url:-not reported by wrangler; see the step log}"
+            if [ -n "$alias_url" ]; then echo "- Alias: $alias_url"; fi
+            echo "- Production: https://$PAGES_PROJECT.pages.dev and, once attached, https://pondlet.treeleaves30760.com"
+          } >> "$GITHUB_STEP_SUMMARY"

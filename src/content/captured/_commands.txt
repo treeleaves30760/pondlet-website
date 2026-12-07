@@ -1,0 +1,37 @@
+﻿version	0	pondlet --version
+init-list	0	pondlet init --list
+init-review-team	0	pondlet init --template review-team
+check-review-team	0	pondlet check
+grad-review-team	0	pondlet graduate --to kt
+init-dev-and-reviewer	0	pondlet init --template dev-and-reviewer
+check-dev-and-reviewer	0	pondlet check
+grad-dev-and-reviewer	0	pondlet graduate --to kt
+init-conductor	0	pondlet init --template conductor
+check-conductor	0	pondlet check
+grad-conductor	0	pondlet graduate --to kt
+init-hierarchy	0	pondlet init --template hierarchy
+check-hierarchy	0	pondlet check
+grad-hierarchy	0	pondlet graduate --to kt
+init-review-team-demo	0	pondlet init --template review-team
+check-stand-ins	0	pondlet check
+up	0	pondlet up
+ls-idle	0	pondlet ls
+send-lead	0	pondlet send lead "write a plan for the parser fix to the board"
+reports-1	0	pondlet reports
+run-start	0	pondlet run review "fix the failing test in parser.rs"
+run-status	0	pondlet run status
+run-log	0	pondlet run log
+ls-after-run	0	pondlet ls
+status-developer	0	pondlet status developer
+board-show	0	pondlet board show
+send-dev-work	0	pondlet send developer "keep working on the cache layer"
+send-rev-ask	0	pondlet send reviewer "the cache needs a database"
+ls-states	0	pondlet ls
+tui-states	0	pondlet tui --snapshot --size 100x30 --select developer
+tui-states-ansi	0	pondlet tui --snapshot --size 100x30 --select developer --ansi
+tui-phone	0	pondlet tui --snapshot --size 46x40 --select developer
+tui-phone-ansi	0	pondlet tui --snapshot --size 46x40 --select developer --ansi
+status-reviewer	0	pondlet status reviewer
+mod-install-digest	0	pondlet mod install "D:\Github\all-code-program\pondlet-website\.demo\mods\digest" --yes
+mod-install-changes	0	pondlet mod install "D:\Github\all-code-program\pondlet-website\.demo\mods\changes" --yes
+layout-list	0	pondlet layout list

@@ -1,0 +1,405 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  background: var(--bg);
+}
+
+@media (min-width: 2200px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  font-variation-settings: 'CASL' 0, 'MONO' 0;
+  font-weight: 400;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(zh-Hant-TW) body,
+html[lang='zh-Hant-TW'] body {
+  font-family: var(--font-zh);
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  line-break: strict;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  font-variation-settings: 'CASL' 1, 'MONO' 0;
+  text-wrap: balance;
+}
+
+html[lang='zh-Hant-TW'] :is(h1, h2, h3, h4) {
+  line-height: 1.32;
+  letter-spacing: 0.01em;
+  font-weight: 700;
+  /* Break only at punctuation, never inside a word such as 程式. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* Noto Sans TC ships 400 and 700 here: never let the browser smear a fake weight between them. */
+html[lang='zh-Hant-TW'] {
+  font-synthesis-weight: none;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--teal-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--font-code);
+  font-variation-settings: 'MONO' 1, 'CASL' 0;
+  font-size: 0.9em;
+}
+
+:not(pre) > code {
+  padding: 0.06em 0.32em;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  overflow-wrap: anywhere;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -4rem;
+  z-index: 20;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A section's opening: the heading and its lede, set in a measure. */
+.section {
+  padding-block: var(--space-5) 0;
+}
+
+/*
+ * Sections below the first screen are laid out and painted only as they come near: the first
+ * layout of the whole page (most of all the Chinese page, whose text is shaped before its face
+ * has arrived) cost more main-thread time than anything else on a phone. `auto` remembers each
+ * section's real height once it has been drawn; the estimate is only for the first pass.
+ * Paint containment clips at the section's box, which nothing on the page paints outside of.
+ */
+.section,
+.site-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 2400px;
+}
+
+.section-head {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 54rem;
+  margin-bottom: var(--space-4);
+}
+
+.section-head h2 {
+  font-size: var(--step-3);
+}
+
+/*
+ * Every section opens with the site's koi crossing above its heading as the heading comes into
+ * view (scroll-driven, so scrolling back swims it back). Where scroll-driven animation is not
+ * supported, or motion is reduced, the koi rests at the start of the line.
+ */
+.section-head::before {
+  content: '';
+  display: block;
+  width: min(100%, 24rem);
+  height: 2.4rem;
+  background: url('/koi-opener.svg') no-repeat 0 50% / auto 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .section-head::before {
+      animation: opener-swim linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+
+@keyframes opener-swim {
+  from {
+    background-position: -20% 50%;
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+.section-head p {
+  font-size: var(--step-1);
+  color: var(--ink-2);
+  max-width: 46em;
+  line-height: 1.5;
+}
+
+html[lang='zh-Hant-TW'] .section-head p {
+  line-height: 1.75;
+}
+
+/* Buttons are words with a shape, not pills of colour. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 2.9rem;
+  padding: 0.55rem 1.2rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  background: transparent;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.button.primary {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.button.primary:hover {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+/* A terminal: what pondlet printed, in your terminal's own font. */
+.term {
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-family: var(--font-term);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 8;
+  scrollbar-color: var(--term-dim) transparent;
+  scrollbar-width: thin;
+}
+
+.term .cmd {
+  color: var(--term-cmd);
+  font-weight: 600;
+}
+
+.term .cmd::before {
+  content: '$ ';
+  color: var(--term-prompt);
+}
+
+.term .cell {
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
+  overflow: visible;
+}
+
+/* A footnote mark: the asterisk that points to the note about the stand-ins. */
+.fn {
+  display: inline-block;
+  min-width: 1.4em;
+  padding-inline: 0.15em;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+  vertical-align: super;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+/* Wrapped code hangs at the line's own indentation plus two columns (see content/hang.ts). */
+[class^='hang-'] {
+  display: block;
+}
+
+.hang-0 {
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+.hang-2 {
+  padding-left: 4ch;
+  text-indent: -4ch;
+}
+
+.hang-4 {
+  padding-left: 6ch;
+  text-indent: -6ch;
+}
+
+.hang-6 {
+  padding-left: 8ch;
+  text-indent: -8ch;
+}
+
+.hang-8 {
+  padding-left: 10ch;
+  text-indent: -10ch;
+}
+
+/*
+ * A link that stands on its own (a line of document links, a list of them) is at least 44 px
+ * tall, so it is easy to hit with a finger.
+ */
+.more > a,
+li > a:only-child,
+.honest > a,
+figcaption > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/*
+ * Line breaking. Paragraphs avoid a last line of one word or one character; Chinese headings,
+ * tabs and labels break only at spaces and punctuation (keep-all), so a term like
+ * "coding agent" or 一件事 is never split, and are balanced across their lines.
+ */
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+html[lang='zh-Hant-TW'] :is(h1, h2, h3, h4, .chapter-title, .tab, .term-name, .v-name, summary, .lede, .section-head p) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+html[lang='zh-Hant-TW'] :is(p, li, dd, figcaption) {
+  line-break: strict;
+}
+
+/*
+ * On the water (first screen, header, delivery, footer) the focus ring is the light of the
+ * water's own ink, which keeps 3:1 against every water colour in both themes.
+ */
+.hero,
+.site-header,
+.delivery,
+.site-footer {
+  --focus: #f2fbf8;
+}
