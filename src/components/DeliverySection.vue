@@ -7,8 +7,8 @@
  * Under reduced motion, or without script, the same four beats are four still pictures with their
  * words, nothing pinned (CSS decides, so the first paint is already right).
  *
- * Then the five states as a feature: each a tile of its own water where a koi does what the
- * pond does for that state, with its glyph and name; the table stays under them as reference.
+ * Then the five states, each said once: a tile of its own water where a koi does what the pond
+ * does for that state, with its glyph and name, what the state means and what the pond draws.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import RichText from './RichText.vue'
@@ -212,29 +212,14 @@ onBeforeUnmount(() => {
               </g>
               <path v-if="tile.leaf" :d="tile.leaf" fill="#e2ad2a" stroke="#8a6410" stroke-width="1.2" />
             </svg>
-            <p class="tile-name"><span class="glyph" aria-hidden="true">{{ tile.st.glyph }}</span> {{ tile.st.name }}</p>
+            <p class="tile-name"><span class="glyph" aria-hidden="true">{{ tile.st.glyph }}</span> <code>{{ tile.st.id }}</code><span v-if="tile.st.name !== tile.st.id" class="zh-name">{{ tile.st.name }}</span></p>
           </div>
-          <p class="tile-pond">{{ tile.st.pond }}</p>
+          <p class="tile-means">{{ tile.st.means }}</p>
+          <p class="tile-pond"><span class="visually-hidden">{{ t.delivery.cols.pond }}: </span>{{ tile.st.pond }}</p>
         </li>
       </ul>
 
       <div class="reference">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col"><span class="visually-hidden">{{ t.delivery.cols.glyph }}</span></th>
-              <th scope="col">{{ t.delivery.cols.state }}</th>
-              <th scope="col">{{ t.delivery.cols.means }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="s in t.delivery.states" :key="s.id" :class="`st-${s.id}`">
-              <td class="glyph" aria-hidden="true">{{ s.glyph }}</td>
-              <th scope="row"><code>{{ s.id }}</code><span v-if="s.name !== s.id" class="zh-name">{{ s.name }}</span></th>
-              <td>{{ s.means }}</td>
-            </tr>
-          </tbody>
-        </table>
         <!--
           The message headers: open, as a plain block beside the table from 1100 px up; below
           that, a disclosure with the site's "+" marker. Two copies, one shown at a time (this
@@ -668,47 +653,36 @@ onBeforeUnmount(() => {
   color: #e9bd4c;
 }
 
-.tile-pond {
-  color: var(--ink-2);
+/* Each state once: its name and glyph on its water, what it means, then what the pond draws. */
+.tile-means {
+  color: var(--ink);
   font-size: var(--step--1);
   line-height: 1.45;
 }
 
-.reference {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: var(--space-4);
-  margin-top: var(--space-4);
-  align-items: start;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--step--1);
-}
-
-th,
-td {
-  text-align: left;
-  vertical-align: baseline;
-  padding: 0.6rem 0.8rem 0.6rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-thead th {
-  font-weight: 500;
+.tile-pond {
   color: var(--ink-3);
+  font-size: var(--step--1);
+  line-height: 1.45;
 }
 
-tbody th {
-  white-space: nowrap;
+.tile-name code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
 }
 
 .zh-name {
-  display: block;
+  margin-left: 0.45em;
+  font-family: var(--font-zh);
   font-weight: 400;
-  color: var(--ink-3);
+  color: var(--ink-2);
+}
+
+.reference {
+  margin-top: var(--space-4);
+  max-width: 62rem;
 }
 
 .glyph {
@@ -738,8 +712,14 @@ tbody th {
 
 dl {
   display: grid;
-  gap: 0.8rem;
+  gap: 0.8rem 2.5rem;
   margin: 0.6rem 0 0;
+}
+
+@media (min-width: 1100px) {
+  .headers-open dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 dt code {
@@ -754,10 +734,6 @@ dd {
   font-size: var(--step--1);
 }
 
-@media (max-width: 1099px) {
-  .reference {
-    grid-template-columns: 1fr;
-  }
-}
+
 
 </style>

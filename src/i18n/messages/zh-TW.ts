@@ -102,6 +102,9 @@ export const zhTW: Messages = {
     },
     termsTitle: '五個詞，和 KohakuTerrarium 的用法一致',
     lit: (term: string) => `${term}：亮起的是這幾行`,
+    excerpt: '五個詞點亮的那幾行',
+    wholeFile: '顯示整個檔案',
+    gap: (n: number) => `… 另外 ${n} 行（角色說明、註解）`,
     tour: '每個詞會依序點亮它在檔案裡的那幾行，和它在池塘裡的位置。指向任一個詞就會停在那裡。',
     terms: [
       {

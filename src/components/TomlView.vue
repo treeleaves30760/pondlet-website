@@ -1,38 +1,46 @@
 <script setup lang="ts">
-/** A team file, highlighted; lines that belong to the word being pointed at are lit. */
-import { computed, nextTick, ref, watch } from 'vue'
+/**
+ * A team file, highlighted; lines that belong to the word being pointed at are lit. With
+ * `excerpt`, the lines no word lights (role texts, comments) are marked `rest` and each run of
+ * them is preceded by a `gap` line saying how many: the section shows the excerpt and opens the
+ * whole file in place (CSS, TeamSection.vue). Every line is in the HTML either way.
+ */
+import { computed } from 'vue'
 import { markLines, type Mark } from '@/content/tomlmarks'
 import { hangClass } from '@/content/hang'
 
 /** `litLabel` names the word whose lines are lit, in the file's own bar. */
-const props = defineProps<{ source: string; root: string | null; lit: Mark | null; label: string; litLabel?: string | null }>()
+const props = defineProps<{ source: string; root: string | null; lit: Mark | null; label: string; litLabel?: string | null; excerpt?: boolean; gapLabel?: (n: number) => string }>()
 
-const lines = computed(() => markLines(props.source, props.root).map((l) => ({ ...l, hang: hangClass(l.tokens.map((t) => t.text).join('')) })))
-const code = ref<HTMLElement | null>(null)
+interface Row {
+  kind: 'line' | 'gap'
+  marks: Mark[]
+  tokens: Array<{ kind: string; text: string }>
+  hang: string
+  rest: boolean
+  count: number
+}
 
-/*
- * The file box scrolls on its own (it is shorter than the longer files): when a word lights
- * lines outside its view, the box (never the page) scrolls them in, the first lit line near
- * the top. Smoothly, unless the visitor asked for reduced motion.
- */
-watch(
-  () => [props.lit, props.source],
-  async () => {
-    if (!props.lit) return
-    await nextTick()
-    const box = code.value
-    const first = box?.querySelector<HTMLElement>('.line.lit')
-    if (!box || !first) return
-    const all = box.querySelectorAll<HTMLElement>('.line.lit')
-    const last = all[all.length - 1] ?? first
-    const top = box.getBoundingClientRect().top
-    const from = first.getBoundingClientRect().top - top + box.scrollTop
-    const to = last.getBoundingClientRect().bottom - top + box.scrollTop
-    if (from >= box.scrollTop && to <= box.scrollTop + box.clientHeight) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    box.scrollTo({ top: Math.max(0, from - 24), behavior: still ? 'auto' : 'smooth' })
-  },
-)
+const rows = computed(() => {
+  const lines = markLines(props.source, props.root).map((l) => {
+    const text = l.tokens.map((t) => t.text).join('')
+    // Kept in the excerpt: what a word lights, each table's header and each agent's name; never a
+    // comment or a line inside a long string (a role text's body).
+    const prose = l.tokens.every((t) => t.kind === 'comment' || t.kind === 'string' || (t.kind === 'text' && !t.text.trim()))
+    const keep = !prose && (l.marks.length > 0 || l.tokens.some((t) => t.kind === 'table') || /^\s*name\s*=/.test(text))
+    return { kind: 'line' as const, marks: l.marks, tokens: l.tokens, hang: hangClass(text), rest: Boolean(props.excerpt) && !keep, count: 0 }
+  })
+  const out: Row[] = []
+  lines.forEach((l, i) => {
+    if (l.rest && !lines[i - 1]?.rest) {
+      let n = 0
+      while (lines[i + n]?.rest) n += 1
+      out.push({ kind: 'gap', marks: [], tokens: [], hang: '', rest: false, count: n })
+    }
+    out.push(l)
+  })
+  return out
+})
 </script>
 
 <template>
@@ -41,10 +49,9 @@ watch(
       <span>{{ label }}</span>
       <span v-if="lit !== null && litLabel" class="lit-label">{{ litLabel }}</span>
     </p>
-    <pre ref="code" class="code" tabindex="0" :aria-label="label" lang="en"><code><template v-for="(line, i) in lines" :key="i"><span class="line" :class="{ lit: lit !== null && line.marks.includes(lit) }"><span :class="line.hang"><span v-for="(tok, j) in line.tokens" :key="j" :class="`t-${tok.kind}`">{{ tok.text }}</span></span></span></template></code></pre>
+    <pre class="code" tabindex="0" :aria-label="label" lang="en"><code><template v-for="(row, i) in rows" :key="i"><span v-if="row.kind === 'gap'" class="gap" aria-hidden="true">{{ row.count < 3 ? '⋯' : gapLabel ? gapLabel(row.count) : `… ${row.count}` }}</span><span v-else class="line" :class="{ lit: lit !== null && row.marks.includes(lit), rest: row.rest }"><span :class="row.hang"><span v-for="(tok, j) in row.tokens" :key="j" :class="`t-${tok.kind}`">{{ tok.text }}</span></span></span></template></code></pre>
   </div>
 </template>
-
 <style scoped>
 /* The team file is a screen like every other code block: dark in both themes, in the dark theme's own (tested) colours. */
 .toml {
@@ -92,9 +99,7 @@ watch(
 .code {
   margin: 0;
   padding: 0.9rem 0;
-  max-height: 36rem;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   font-family: var(--font-code);
   font-variation-settings: 'MONO' 1, 'CASL' 0;
   font-size: clamp(0.74rem, 0.7rem + 0.15vw, 0.95rem);
@@ -111,6 +116,14 @@ watch(
   min-height: 1lh;
   border-left: 3px solid transparent;
   transition: background 0.25s var(--ease);
+}
+
+/* A run of lines left out of the excerpt: how many, in the comments' colour. */
+.gap {
+  display: block;
+  padding-inline: 1rem;
+  color: var(--ink-3);
+  font-variation-settings: 'MONO' 1, 'CASL' 1;
 }
 
 /*

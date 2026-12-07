@@ -103,6 +103,9 @@ export const en = {
     },
     termsTitle: 'Five words, as KohakuTerrarium uses them',
     lit: (term: string) => `${term}: its lines are lit`,
+    excerpt: 'The lines the five words light',
+    wholeFile: 'Show the whole file',
+    gap: (n: number) => `… ${n} more ${n === 1 ? 'line' : 'lines'} (role text, comments)`,
     tour: 'Each word lights its lines and its place in the pond in turn. Point at one to hold it.',
     terms: [
       {

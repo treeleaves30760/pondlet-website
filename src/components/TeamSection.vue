@@ -133,6 +133,31 @@ const describe = computed(() => {
       <div id="team-panel" class="panel" role="tabpanel" :aria-labelledby="`team-tab-${current}`">
         <p class="summary">{{ t.team.summaries[current] }}</p>
 
+        <div class="drawn">
+          <div class="mini-pond">
+            <Pond
+              :key="current"
+              :uid="`team-${current}`"
+              :team="team"
+              :states="{}"
+              still
+              :show-states="false"
+              :highlight="highlight"
+              :title="`${t.team.formation}: ${current}`"
+              :description="describe"
+              :words="{ you: t.pond.you, topAgent: t.pond.topAgent, states: t.pond.states }"
+              :seed="current.length * 3 + 1"
+            />
+          </div>
+          <p class="note">{{ t.team.formationNote }}</p>
+          <ul class="legend">
+            <li v-for="program in programs" :key="program" :class="`legend-${program}`">
+              <span class="swatch" aria-hidden="true" />
+              {{ t.team.legend[program as keyof typeof t.team.legend] ?? program }}
+            </li>
+          </ul>
+        </div>
+
         <div class="terms">
           <div class="terms-head">
             <h3>{{ t.team.termsTitle }}</h3>
@@ -159,31 +184,25 @@ const describe = computed(() => {
           </ul>
         </div>
 
-        <TomlView class="file" :source="teamFiles[current]" :root="team.root" :lit="lit" :lit-label="litTerm ? t.team.lit(litTerm) : null" :label="`examples/teams/${current}/pondlet.toml`" />
+        <!-- The file: the lines the words light; the rest opens in place (every line is in the HTML). -->
+        <div class="file-area">
+          <h3 class="excerpt-title">{{ t.team.excerpt }}</h3>
+          <TomlView
+            class="file"
+            excerpt
+            :gap-label="t.team.gap"
+            :source="teamFiles[current]"
+            :root="team.root"
+            :lit="lit"
+            :lit-label="litTerm ? t.team.lit(litTerm) : null"
+            :label="`examples/teams/${current}/pondlet.toml`"
+          />
+          <details class="fold whole">
+            <summary>{{ t.team.wholeFile }}</summary>
+          </details>
+        </div>
 
-        <div class="drawn">
-          <div class="mini-pond">
-            <Pond
-              :key="current"
-              :uid="`team-${current}`"
-              :team="team"
-              :states="{}"
-              still
-              :show-states="false"
-              :highlight="highlight"
-              :title="`${t.team.formation}: ${current}`"
-              :description="describe"
-              :words="{ you: t.pond.you, topAgent: t.pond.topAgent, states: t.pond.states }"
-              :seed="current.length * 3 + 1"
-            />
-          </div>
-          <p class="note">{{ t.team.formationNote }}</p>
-          <ul class="legend">
-            <li v-for="program in programs" :key="program" :class="`legend-${program}`">
-              <span class="swatch" aria-hidden="true" />
-              {{ t.team.legend[program as keyof typeof t.team.legend] ?? program }}
-            </li>
-          </ul>
+        <div class="aside">
           <div class="check">
             <RichText class="check-label" :text="t.team.check" />
             <pre class="term check-out"><span class="cmd">pondlet check</span>{{ '\n' }}<TermText :text="capture(checkOutput[current])" /></pre>
@@ -192,8 +211,7 @@ const describe = computed(() => {
             <li><a :href="site.examples.teams">examples/teams</a></li>
             <li><a :href="site.docs.teamFile">docs/team-file.md</a></li>
           </ul>
-        </div>
-      </div>
+        </div>      </div>
     </div>
   </section>
 </template>
@@ -230,15 +248,62 @@ const describe = computed(() => {
   color: var(--bg);
 }
 
+/*
+ * The section's picture first: the pond at full size beside the five words, each word lighting
+ * its place in the pond and its lines in the file. Under them, the file's lit lines (the rest
+ * opens in place) beside what `pondlet check` said about it.
+ */
 .panel {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   grid-template-areas:
     'summary summary'
-    'terms terms'
-    'file drawn';
-  gap: var(--space-3);
+    'pond terms'
+    'file aside';
+  gap: var(--space-4) var(--space-4);
   align-items: start;
+}
+
+.file-area {
+  grid-area: file;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.excerpt-title {
+  font-size: var(--step-0);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.aside {
+  grid-area: aside;
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+
+/* The excerpt: the lines no word lights are left out until the whole file is asked for. */
+.file-area:not(:has(.whole[open])) .file :deep(.rest),
+.file-area:has(.whole[open]) .file :deep(.gap) {
+  display: none;
+}
+
+/* Where :has is unknown the whole file shows, so its gap notes go. */
+@supports not selector(:has(*)) {
+  .file :deep(.gap) {
+    display: none;
+  }
+
+  .whole {
+    display: none;
+  }
+}
+
+.whole > summary {
+  font-size: var(--step--1);
 }
 
 .summary {
@@ -270,8 +335,8 @@ const describe = computed(() => {
 .terms ul {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1.1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
 }
 
 .terms li {
@@ -343,7 +408,7 @@ const describe = computed(() => {
 }
 
 .drawn {
-  grid-area: drawn;
+  grid-area: pond;
   display: grid;
   gap: 0.8rem;
 }
@@ -421,9 +486,19 @@ const describe = computed(() => {
   font-size: var(--step--1);
 }
 
-@media (max-width: 1279px) {
+@media (max-width: 1099px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'summary'
+      'pond'
+      'terms'
+      'file'
+      'aside';
+  }
+
   .terms ul {
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   }
 }
 
@@ -432,15 +507,6 @@ const describe = computed(() => {
    * On a phone the drawing is pinned under the header while the words and the file scroll
    * under it, so the pond is in view whenever a word lights it.
    */
-  .panel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'summary'
-      'pond'
-      'terms'
-      'file';
-  }
-
   .drawn {
     display: contents;
   }
