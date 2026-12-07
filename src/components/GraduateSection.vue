@@ -373,6 +373,8 @@ onBeforeUnmount(() => {
 .map h4 {
   font-size: var(--step--1);
   font-weight: 600;
+  /* A row label of two lines reads as text, not as a heading's tight block. */
+  line-height: 1.4;
   margin-bottom: 0.3rem;
   color: var(--ink-2);
 }
@@ -622,6 +624,13 @@ details .term {
 }
 
 @media (max-width: 640px) {
+  /* On a phone the case is drawn from edge to edge of the screen: its labels need the room. */
+  .stage-figure :deep(.terrarium) {
+    width: calc(100% + 2 * var(--gutter));
+    max-width: none;
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

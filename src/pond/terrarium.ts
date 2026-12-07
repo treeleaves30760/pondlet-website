@@ -111,7 +111,13 @@ export function wireOf(plan: Formation, fish: FloorFish[]) {
   if (!a || !b) return null
   const m = { x: (a.centre.x + b.centre.x) / 2, y: (a.centre.y + b.centre.y) / 2 + 60 }
   const p = (q: Point) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`
-  return { d: `M${p(a.centre)}Q${p(m)} ${p(b.centre)}`, mid: at(m.x, (a.centre.y + b.centre.y) / 2 + 30) }
+  // Points along the curve (plan coordinates), between the two bodies, for keeping labels off it.
+  const samples: Point[] = []
+  for (let t = 0.12; t <= 0.88 + 1e-9; t += 0.04) {
+    const u = 1 - t
+    samples.push({ x: u * u * a.centre.x + 2 * u * t * m.x + t * t * b.centre.x, y: u * u * a.centre.y + 2 * u * t * m.y + t * t * b.centre.y })
+  }
+  return { d: `M${p(a.centre)}Q${p(m)} ${p(b.centre)}`, mid: at(m.x, (a.centre.y + b.centre.y) / 2 + 30), samples }
 }
 
 /* ---------- Labels ---------- */
@@ -145,7 +151,8 @@ export interface Label {
   leader?: Point
 }
 
-const textWidth = (s: string, size: number) => s.length * 0.6 * size
+// U+200B (a break opportunity in the Chinese copy) has no width; a Han character is an em.
+const textWidth = (s: string, size: number) => [...s].reduce((w, c) => w + (c === '\u200b' ? 0 : (c.codePointAt(0) ?? 0) > 0x2e80 ? size : 0.6 * size), 0)
 
 /** Where the plinth's text goes and how tall the plinth is, for a given smallest label size. */
 export function plinthFor(limits: string, min: number) {
@@ -196,49 +203,77 @@ export function overlap(a: Pick<Label, 'x' | 'y' | 'w' | 'h'>, b: Pick<Label, 'x
   return ox > 0 && oy > 0 ? ox * oy : 0
 }
 
-/**
- * The boxes on the screen that the outlines and the pads cover (each disc of a koi's outline and
- * each pad, projected onto the floor and boxed). Labels keep clear of all of them, the outline
- * or pad a label names included, so the label never hides what it names.
- */
-export function floorShapes(plan: Formation, fish: FloorFish[]): Array<Pick<Label, 'x' | 'y' | 'w' | 'h'>> {
-  const boxOf = (cx: number, cy: number, r: number) => {
-    const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => at(cx + Math.cos((i * Math.PI) / 4) * r, cy + Math.sin((i * Math.PI) / 4) * r))
-    const xs = pts.map((p) => p.x)
-    const ys = pts.map((p) => p.y)
-    const x0 = Math.min(...xs)
-    const y0 = Math.min(...ys)
-    return { x: (x0 + Math.max(...xs)) / 2, y: (y0 + Math.max(...ys)) / 2, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 }
-  }
-  const out: Array<Pick<Label, 'x' | 'y' | 'w' | 'h'>> = []
+type Shape = Pick<Label, 'x' | 'y' | 'w' | 'h'>
+
+/** A disc on the floor (plan coordinates), boxed on the screen. */
+function boxOf(cx: number, cy: number, r: number): Shape {
+  const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => at(cx + Math.cos((i * Math.PI) / 4) * r, cy + Math.sin((i * Math.PI) / 4) * r))
+  const xs = pts.map((p) => p.x)
+  const ys = pts.map((p) => p.y)
+  const x0 = Math.min(...xs)
+  const y0 = Math.min(...ys)
+  return { x: (x0 + Math.max(...xs)) / 2, y: (y0 + Math.max(...ys)) / 2, w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 }
+}
+
+/** The things drawn on the floor, each with what it is: a role's outline, a pad, the wire's line. */
+export function ownedShapes(plan: Formation, fish: FloorFish[]): Array<Shape & { owner: string }> {
+  const out: Array<Shape & { owner: string }> = []
   for (const f of fish) {
     const n = f.spine.length - 1
     f.spine.forEach((p, i) => {
       const s = i / Math.max(n, 1)
       // The outline: the body, wider where the pectoral fins reach; the tail past the last point.
-      out.push(boxOf(p.x, p.y, f.width * (s > 0.1 && s < 0.45 ? 2.2 : 1.1)))
+      out.push({ ...boxOf(p.x, p.y, f.width * (s > 0.1 && s < 0.45 ? 2.2 : 1.1)), owner: f.name })
     })
     const a = f.spine[n] as Point
     const b = f.spine[n - 1] ?? a
     const len = Math.hypot(a.x - b.x, a.y - b.y) || 1
-    out.push(boxOf(a.x + ((a.x - b.x) / len) * f.width * 1.6, a.y + ((a.y - b.y) / len) * f.width * 1.6, f.width * 1.4))
+    out.push({ ...boxOf(a.x + ((a.x - b.x) / len) * f.width * 1.6, a.y + ((a.y - b.y) / len) * f.width * 1.6, f.width * 1.4), owner: f.name })
   }
-  for (const pad of plan.pads) out.push(boxOf(pad.x, pad.y, pad.r))
+  for (const pad of plan.pads) out.push({ ...boxOf(pad.x, pad.y, pad.r), owner: `#${pad.channel}` })
+  const wire = wireOf(plan, fish)
+  if (wire) for (const p of wire.samples) out.push({ ...boxOf(p.x, p.y, 6), owner: 'wire' })
   return out
 }
 
 /**
- * Every label of the finished picture, placed by rule: the limits on the plinth; the wire's
- * word under the wire's middle (else on it, or over it); each role beside its outline (under it
- * when there is room, else over it, beside it or further out); each channel above its pad (else
- * below or beside). Each label takes the first of its places that keeps it inside the case and
- * clear of every label placed before it and of every outline and pad; if none does, the one
- * that overlaps least.
+ * The boxes on the screen that the outlines, the pads and the wire's line cover. Labels keep
+ * clear of all of them, the outline or pad a label names included, so the label never hides
+ * what it names.
+ */
+export function floorShapes(plan: Formation, fish: FloorFish[]): Shape[] {
+  return ownedShapes(plan, fish).map(({ x, y, w, h }) => ({ x, y, w, h }))
+}
+
+/** A leader drawn from a label to what it names: from the point of the label's box nearest `to`. */
+export function leaderOf(l: Pick<Label, 'x' | 'y' | 'w' | 'h'>, to: Point): { from: Point; to: Point } {
+  return { from: { x: Math.max(l.x - l.w / 2, Math.min(l.x + l.w / 2, to.x)), y: Math.max(l.y - l.h / 2, Math.min(l.y + l.h / 2, to.y)) }, to }
+}
+/** Points along a leader, its last `keep` part (where it reaches its thing) left out. */
+export function leaderSamples(l: Pick<Label, 'x' | 'y' | 'w' | 'h'>, to: Point, keep = 0.12): Point[] {
+  const { from } = leaderOf(l, to)
+  const pts: Point[] = []
+  for (let t = 0; t <= 1 - keep; t += 0.04) pts.push({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t })
+  return pts
+}
+
+const inBox = (p: Point, b: Shape, pad = 0) => Math.abs(p.x - b.x) <= b.w / 2 + pad && Math.abs(p.y - b.y) <= b.h / 2 + pad
+
+/** The clear space, in picture units at the labels' own size, kept between two labels and between a label and a thing. */
+export const LABEL_GAP = 12
+export const THING_GAP = 4
+
+/**
+ * Every label of the finished picture, placed by rule: the limits on the plinth; then the wire's
+ * word, each role's name and each channel's name, each at the nearest place to its thing (its
+ * preferred places first, then a grid around it) that lies inside the case, on the floor, clear
+ * of every label placed before it by LABEL_GAP and of every outline, pad and the wire's line by
+ * THING_GAP. A label that has to stand off from its thing gets a leader, and a leader may not
+ * cross another label or thing either. If no place is clear, the one that touches least.
  */
 export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: string }, limits: string, min: number): Label[] {
   const pl = plinthFor(limits, min)
-  const placed: Label[] = [
-    {
+  const limitsLabel: Label = {
       kind: 'limits',
       text: limits,
       lines: pl.lines,
@@ -247,10 +282,13 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
       w: Math.max(...pl.lines.map((l) => textWidth(l, pl.size))),
       h: pl.lines.length * pl.lineGap,
       size: pl.size,
-    },
-  ]
-  const gap = 5 * (sizeOf('name', min) / SIZE.name)
-  const shapes = floorShapes(plan, fish)
+  }
+  const scale = sizeOf('name', min) / SIZE.name
+  // `min` is 11 CSS px in picture units: the gaps are never under 5 and 2.5 px on the screen.
+  const px = min / MIN_PX
+  const gap = Math.max(LABEL_GAP * scale, 5 * px)
+  const thingGap = Math.max(THING_GAP * scale, 2.5 * px)
+  const shapes = ownedShapes(plan, fish)
   // The glass's front edges are lines a label must not sit on either.
   const t = sizeOf('name', min) * 0.3
   const edges = [
@@ -258,33 +296,63 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
     { x: corners.fl.x, y: corners.fl.y - ROOM / 2, w: t, h: ROOM },
     { x: corners.fr.x, y: corners.fr.y - ROOM / 2, w: t, h: ROOM },
   ]
-  const put = (base: Omit<Label, 'x' | 'y'>, anchor: Point, offsets: Array<[number, number]>) => {
+  // A grid of places around a thing, for when its preferred ones are taken.
+  const grid: Array<[number, number]> = []
+  for (let dy = -150; dy <= 150; dy += 6) for (let dx = -330; dx <= 330; dx += 10) grid.push([dx, dy])
+
+  interface Item {
+    base: Omit<Label, 'x' | 'y'>
+    anchor: Point
+    owner: string
+    offsets: Array<[number, number]>
+  }
+  const items: Item[] = []
+
+  /** The best place for one item, given the labels already placed; and how much it touches there. */
+  const place = (it: Item, placed: Label[]): { label: Label | null; touch: number } => {
+    const { base, anchor, owner, offsets } = it
     let best: Label | null = null
     let bestCost = Infinity
-    // Further rings of places, for when the near ones are all taken.
-    const all = [...offsets, ...[1.6, 2.4, 3.4].flatMap((m) => offsets.map(([dx, dy]) => [dx * m, dy * m] as [number, number]))]
-    for (const [dx, dy] of all) {
-      const l = { ...base, x: anchor.x + dx, y: anchor.y + dy }
+    let bestTouch = Infinity
+    for (const [i, [dx, dy]] of [...offsets, ...grid].entries()) {
+      const l: Label = { ...base, x: anchor.x + dx, y: anchor.y + dy }
+      if (!insideCase(l)) continue
       // A label belongs on the floor with its thing: one that would float up in the case's air
       // (wholly above the floor's back edge) costs as much as a large overlap.
       const air = Math.max(0, corners.bl.y - (l.y + l.h / 2))
-      const cost =
-        (placed.reduce((n, o) => n + overlap(l, o, gap), 0) + shapes.reduce((n, o) => n + overlap(l, o, 1), 0) + edges.reduce((n, o) => n + overlap(l, o, 2), 0)) * 1e3 +
-        air * 60 +
-        // Near its thing: among clear places, the closest.
-        Math.hypot(dx, dy) * 30 +
-        (insideCase(l) ? 0 : 1e6)
+      let touch = placed.reduce((n, o) => n + overlap(l, o, gap), 0) + shapes.reduce((n, o) => n + overlap(l, o, thingGap), 0) + edges.reduce((n, o) => n + overlap(l, o, 2), 0)
+      const far = base.kind !== 'wire' && Math.hypot(dx, dy) > base.h * 2.2
+      if (far) {
+        // The leader: it may pass over its own thing, nothing else.
+        for (const p of leaderSamples(l, anchor)) {
+          if (placed.some((o) => inBox(p, o, 2)) || shapes.some((s) => s.owner !== owner && inBox(p, s))) touch += 400
+        }
+      }
+      // Near its thing: among clear places, the closest, and a preferred place before the grid.
+      const cost = touch * 1e5 + air * 60 + Math.hypot(dx, dy) * 30 + (far ? 2000 : 0) + (i < offsets.length ? 0 : 200)
       if (cost < bestCost) {
         best = l
         bestCost = cost
+        bestTouch = touch
       }
-      if (cost === 0) break
     }
-    if (best) {
-      // Far from its thing (more than two label heights): a leader joins them.
-      if (best.kind !== 'wire' && Math.hypot(best.x - anchor.x, best.y - anchor.y) > best.h * 2.2) best.leader = anchor
-      placed.push(best)
+    if (best && best.kind !== 'wire' && Math.hypot(best.x - anchor.x, best.y - anchor.y) > best.h * 2.2) best.leader = anchor
+    return { label: best, touch: bestTouch }
+  }
+
+  /** All the items in one order: each takes its best place in turn. */
+  const placeAll = (order: Item[]) => {
+    const placed: Label[] = [limitsLabel]
+    const touching = new Set<Item>()
+    let cost = 0
+    for (const it of order) {
+      const { label, touch } = place(it, placed)
+      if (!label) continue
+      if (touch > 0) touching.add(it)
+      cost += touch * 1e5 + Math.hypot(label.x - it.anchor.x, label.y - it.anchor.y)
+      placed.push(label)
     }
+    return { placed, touching, cost }
   }
 
   const wire = wireOf(plan, fish)
@@ -292,37 +360,20 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
     const size = sizeOf('wire', min)
     const k = size / SIZE.wire
     const h = size * 1.1
-    put({ kind: 'wire', text: words.wire, lines: [words.wire], w: textWidth(words.wire, size) + 6 * k, h, size }, wire.mid, [
-      [0, 20 * k - size * 0.35],
-      [0, 0],
-      [0, -20 * k],
-      [0, 20 * k + h],
-    ])
+    const base = { kind: 'wire' as const, text: words.wire, lines: [words.wire], w: textWidth(words.wire, size) + 6 * k, h, size }
+    items.push({ base, anchor: wire.mid, owner: 'wire', offsets: [[0, 14 * k + h / 2], [0, -14 * k - h / 2]] })
   }
   for (const f of fish) {
-    const p = at(f.centre.x, f.centre.y)
     const size = sizeOf('name', min)
     const k = size / SIZE.name
     // The pill's padding shrinks when the labels are set large (a narrow screen).
     const w = textWidth(f.name, size) + (min > SIZE.name ? 14 : 36) * k
     const h = 30 * k
     const side = w / 2 + 30 * k
-    put({ kind: 'name', text: f.name, lines: [f.name], w, h, size }, p, [
-      [0, 30 * k],
-      [0, -30 * k],
-      [0, 0],
-      [side, 0],
-      [-side, 0],
-      [0, 30 * k + h],
-      [0, -30 * k - h],
-      [side, h],
-      [-side, h],
-      [side, -h],
-      [-side, -h],
-    ])
+    const base = { kind: 'name' as const, text: f.name, lines: [f.name], w, h, size }
+    items.push({ base, anchor: at(f.centre.x, f.centre.y), owner: f.name, offsets: [[0, 30 * k], [0, -30 * k], [side, 0], [-side, 0], [0, 30 * k + h], [0, -30 * k - h]] })
   }
   for (const pad of plan.pads) {
-    const p = at(pad.x, pad.y)
     const size = sizeOf('pad', min)
     const k = size / SIZE.pad
     const text = `#${pad.channel}`
@@ -330,16 +381,22 @@ export function labelsFor(plan: Formation, fish: FloorFish[], words: { wire: str
     const w = textWidth(text, size) + size * 0.8
     const h = size * 1.1
     const above = -16 * k - size * 0.35
-    put({ kind: 'pad', text, lines: [text], w, h, size }, p, [
-      [0, above],
-      [0, above - h * 0.6],
-      [0, 24 * k + h / 2],
-      [w / 2 + 28, 0],
-      [-w / 2 - 28, 0],
-      [0, above - h * 1.4],
-    ])
+    const base = { kind: 'pad' as const, text, lines: [text], w, h, size }
+    items.push({ base, anchor: at(pad.x, pad.y), owner: text, offsets: [[0, above], [0, above - h * 0.6], [0, 24 * k + h / 2], [w / 2 + 28, 0], [-w / 2 - 28, 0]] })
+  }
+
+  // The wire, the names, the pads, in that order; while a label still touches something, it is
+  // placed earlier and all are placed again, and the best of the tries is kept.
+  let order = items
+  let best = placeAll(order)
+  for (let round = 0; round < 8 && best.touching.size > 0; round += 1) {
+    const last = placeAll(order)
+    if (last.cost < best.cost) best = last
+    if (last.touching.size === 0) break
+    order = [...order.filter((it) => last.touching.has(it)), ...order.filter((it) => !last.touching.has(it))]
   }
   // The wire, the names, the pads; the limits stay last, as the drawing lays them.
+  const placed = best.placed
   return [...placed.slice(1), placed[0] as Label]
 }
 

@@ -2,9 +2,13 @@
  * The glass case (graduation): everything it draws at any moment of its seven seconds, the lid
  * lifted included, lies inside its view box; its labels never overlap each other or any outline
  * or pad (the ones they name included) and are never under 11 CSS pixels. Held at the widths the
- * case is drawn at, measured in Chrome on the built site (2026-12-07): its svg is 322 px wide at
- * a 360 px window, 709 at 768, 511 at 1100, 675 at 1440 and 782 at 2560. That the svg lies inside
+ * case is drawn at, measured in Chrome on the built site (2026-12-07): its svg is 360 px wide at
+ * a 360 px window (edge to edge, round 12), 709 at 768, 511 at 1100, 675 at 1440 and 782 at 2560. That the svg lies inside
  * its column and the screen is checked in the browser (review/round-10, audit.json).
+ *
+ * The finished picture's labels are held at every svg width from 340 to 900 px (whatever window
+ * draws it: on a phone it runs from edge to edge, so a 360 px window draws it 360 wide): apart from each other by 4 CSS px and from every outline, pad and the wire's line
+ * by 2, and no leader crosses another label or thing.
  */
 import { describe, expect, it } from 'vitest'
 import { teamFiles } from '@/content/captures'
@@ -17,6 +21,8 @@ import {
   floorShapes,
   floorTeam,
   labelsFor,
+  leaderSamples,
+  ownedShapes,
   lidAt,
   MIN_PX,
   minLabelSize,
@@ -31,7 +37,7 @@ import {
   type Box,
 } from '@/pond/terrarium'
 
-const SVG_WIDTHS: Record<number, number> = { 360: 322.1, 768: 708.9, 1100: 510.6, 1440: 675.2, 2560: 782.2 }
+const SVG_WIDTHS: Record<number, number> = { 360: 360, 768: 708.9, 1100: 510.6, 1440: 675.2, 2560: 782.2 }
 const team = readTeam(teamFiles['review-team'])
 const { plan, fish } = floorTeam(team)
 
@@ -50,6 +56,37 @@ function settle(width: number, locale: 'en' | 'zh-TW') {
 }
 
 const inside = (p: { x: number; y: number }, b: Box, pad = 0) => p.x - pad >= b.x && p.x + pad <= b.x + b.w && p.y - pad >= b.y && p.y + pad <= b.y + b.h
+
+describe('the glass case, finished, at every width', () => {
+  const shapes = ownedShapes(plan, fish)
+  const inBox = (p: { x: number; y: number }, b: Box) => Math.abs(p.x - b.x) <= b.w / 2 && Math.abs(p.y - b.y) <= b.h / 2
+  for (const locale of ['en', 'zh-TW'] as const) {
+    it(`${locale}: no label touches another label or thing, and no leader crosses one`, () => {
+      const problems: string[] = []
+      for (let width = 340; width <= 900; width += 10) {
+        const c = settle(width, locale)
+        const unit = c.box.w / width // picture units per CSS pixel
+        c.labels.forEach((a, i) => {
+          c.labels.forEach((b, j) => {
+            if (j > i && overlap(a, b, 4 * unit) > 0) problems.push(`${width}px: ${a.text} touches ${b.text}`)
+          })
+          if (a.kind === 'limits') return
+          if (shapes.some((s) => overlap(a, s, 2 * unit) > 0)) problems.push(`${width}px: ${a.text} touches an outline, a pad or the wire`)
+          // A leader may pass over the thing it names (its own koi's outline), nothing else.
+          const to = a.leader
+          if (to) {
+            for (const p of leaderSamples(a, to)) {
+              if (c.labels.some((o) => o !== a && inBox(p, o))) problems.push(`${width}px: ${a.text}'s leader crosses a label`)
+              else if (shapes.some((s) => s.owner !== a.text && inBox(p, s))) problems.push(`${width}px: ${a.text}'s leader crosses a thing`)
+            }
+          }
+        })
+      }
+      expect([...new Set(problems)]).toEqual([])
+      // Some 60 widths, each laid out until it settles: slow on CI's runners.
+    }, 120_000)
+  }
+})
 
 describe('the glass case', () => {
   for (const locale of ['en', 'zh-TW'] as const) {

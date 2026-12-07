@@ -21,6 +21,7 @@ import {
   floorTeam,
   minLabelSize,
   labelsFor,
+  leaderOf,
   lidAt,
   liftAt,
   namedAt,
@@ -146,13 +147,13 @@ onBeforeUnmount(() => resize?.disconnect())
         <path
           v-if="l.leader"
           class="label-leader under"
-          :d="`M${pt(l.leader)}L${pt({ x: Math.max(l.x - l.w / 2, Math.min(l.x + l.w / 2, l.leader.x)), y: Math.max(l.y - l.h / 2, Math.min(l.y + l.h / 2, l.leader.y)) })}`"
+          :d="`M${pt(l.leader)}L${pt(leaderOf(l, l.leader).from)}`"
           :opacity="namedAt(l.kind === 'name' ? 0 : 1, time)"
         />
         <path
           v-if="l.leader"
           class="label-leader"
-          :d="`M${pt(l.leader)}L${pt({ x: Math.max(l.x - l.w / 2, Math.min(l.x + l.w / 2, l.leader.x)), y: Math.max(l.y - l.h / 2, Math.min(l.y + l.h / 2, l.leader.y)) })}`"
+          :d="`M${pt(l.leader)}L${pt(leaderOf(l, l.leader).from)}`"
           :opacity="namedAt(l.kind === 'name' ? 0 : 1, time)"
         />
       </template>
