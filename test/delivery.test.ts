@@ -5,7 +5,9 @@
  * The scene is a function of the scroll alone, so backwards is forwards reversed.
  */
 import { describe, expect, it } from 'vitest'
-import { BEATS, STILLS, TAU, beatOf, sceneAt, sceneBox } from '@/pond/delivery'
+import { ACTION, BEATS, FISH_W, STILLS, TAU, beatOf, head, sceneAt, sceneBox, sceneItems } from '@/pond/delivery'
+import { koiAt, speedAt } from '@/pond/path'
+import { MESSAGES } from '@/i18n/all'
 
 const frames = Array.from({ length: 2001 }, (_, i) => (i / 2000) * TAU)
 
@@ -52,20 +54,61 @@ describe('the delivery scene', () => {
     STILLS.forEach((tau, i) => expect(beatOf(tau)).toBe(i))
   })
 
-  it('keeps the action in view at every size, its labels never under 12 px', () => {
-    for (const [w, h] of [
-      [1440, 840],
-      [2560, 1380],
-      [768, 964],
-      [360, 400],
-      [1100, 700],
+  it('keeps the action inside its slot, centred, its labels never under 12 px', () => {
+    for (const [w, h, slot] of [
+      [1440, 840, { x: 620, y: 40, w: 760, h: 760 }],
+      [2560, 1380, { x: 1250, y: 60, w: 900, h: 1260 }],
+      [768, 700, { x: 0, y: 0, w: 768, h: 700 }],
+      [360, 470, { x: 0, y: 0, w: 360, h: 470 }],
     ] as const) {
-      const b = sceneBox(w, h)
-      expect(b.x, `${w}`).toBeLessThanOrEqual(200)
-      expect(b.x + b.w, `${w}`).toBeGreaterThanOrEqual(880)
-      expect(b.y + b.h, `${w}`).toBeGreaterThanOrEqual(880)
-      const px = (22 * b.ui * w) / b.w
-      expect(px, `${w}`).toBeGreaterThanOrEqual(11.9)
+      const b = sceneBox(w, h, slot)
+      const s = w / b.w
+      // The action's corners, on the screen, lie inside the slot.
+      expect((ACTION.x - b.x) * s, `${w}`).toBeGreaterThanOrEqual(slot.x - 0.5)
+      expect((ACTION.x + ACTION.w - b.x) * s, `${w}`).toBeLessThanOrEqual(slot.x + slot.w + 0.5)
+      expect((ACTION.y - b.y) * s, `${w}`).toBeGreaterThanOrEqual(slot.y - 0.5)
+      expect((ACTION.y + ACTION.h - b.y) * s, `${w}`).toBeLessThanOrEqual(slot.y + slot.h + 0.5)
+      expect(22 * b.ui * s, `${w}`).toBeGreaterThanOrEqual(11.9)
     }
   })
+
+  /*
+   * No label touches another label or a thing, and the message card never touches the prompt, at
+   * any moment, at any label scale a screen asks for (1 on a wide one, up to 1.25 on a 360 px
+   * phone), in both languages: clear by 4 CSS px at the smallest the scene is drawn.
+   */
+  for (const locale of ['en', 'zh-TW'] as const) {
+    it(`${locale}: no label touches another label or thing, at any moment`, () => {
+      const m = MESSAGES[locale]
+      const words = { ...m.delivery.scene, you: m.pond.you }
+      const problems = new Set<string>()
+      for (let ui = 1; ui <= 1.25 + 1e-9; ui += 0.05) {
+        const kb = Math.min(ui, 1.12)
+        const px = 12 / (22 * ui) // CSS px per unit when labels are held at 12 px
+        const gap = 4 / Math.min(px, 12 / 22)
+        for (let tau = 0; tau <= TAU + 1e-9; tau += 0.005) {
+          const v = speedAt(head, tau)
+          const spine = koiAt(head, tau, FISH_W, 'kohaku', tau * (3 + Math.min(v / 60, 6)), 0.06 + Math.min(v / 1800, 0.2), -10).spine
+          const items = sceneItems(tau, spine, ui, kb, words)
+          for (const it of items) {
+            if (it.x - it.w / 2 < ACTION.x || it.x + it.w / 2 > ACTION.x + ACTION.w || it.y - it.h / 2 < ACTION.y || it.y + it.h / 2 > ACTION.y + ACTION.h) problems.add(`${it.name} leaves the action's bounds`)
+          }
+          items.forEach((a, i) =>
+            items.forEach((b, j) => {
+              if (j <= i) return
+              const both = a.kind === 'thing' && b.kind === 'thing'
+              if (both && !['card prompt', 'prompt card', 'pad prompt', 'prompt pad'].includes(`${a.name} ${b.name}`)) return
+              const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x)
+              const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y)
+              if (ox > 0 && oy > 0) problems.add(`${a.name} touches ${b.name} (ui ${ui.toFixed(2)}, t ${tau.toFixed(2)})`)
+            }),
+          )
+        }
+      }
+      // One line per pair is enough to read.
+      const pairs = new Map<string, string>()
+      for (const p of problems) pairs.set(p.replace(/ \(.*$/, ''), p)
+      expect([...pairs.values()]).toEqual([])
+    }, 120_000)
+  }
 })

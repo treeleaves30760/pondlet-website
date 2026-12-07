@@ -34,6 +34,7 @@ const stillBox = ref({ ...STILL_BOX, ui: 1 })
 const track = ref<HTMLElement | null>(null)
 const sticky = ref<HTMLElement | null>(null)
 const stage = ref<HTMLElement | null>(null)
+const slot = ref<HTMLElement | null>(null)
 const stillList = ref<HTMLElement | null>(null)
 let frame = 0
 function measure() {
@@ -47,9 +48,15 @@ function measure() {
     progress.value = Math.max(0, Math.min(1, (top - tr.getBoundingClientRect().top) / total))
     const sg = stage.value
     if (sg && sg.clientWidth > 0) {
-      const next = sceneBox(sg.clientWidth, sg.clientHeight)
+      // Wide: the action goes in the stage's slot in the content grid, centred. Narrow: the scene
+      // is the part above the words, and the action stands on its bottom edge (the bank).
+      const narrow = window.matchMedia('(max-width: 899px)').matches
+      const r = sg.getBoundingClientRect()
+      const sl = slot.value?.getBoundingClientRect()
+      const area = !narrow && sl && sl.width > 0 ? { x: sl.left - r.left, y: sl.top - r.top, w: sl.width, h: sl.height } : undefined
+      const next = sceneBox(sg.clientWidth, sg.clientHeight, area, narrow)
       const b = box.value
-      if (Math.abs(next.w - b.w) > 0.5 || Math.abs(next.h - b.h) > 0.5 || next.ui !== b.ui) box.value = next
+      if (Math.abs(next.w - b.w) > 0.5 || Math.abs(next.h - b.h) > 0.5 || Math.abs(next.x - b.x) > 0.5 || Math.abs(next.y - b.y) > 0.5 || next.ui !== b.ui) box.value = next
     }
   } else {
     const still = stillList.value?.querySelector('svg')
@@ -178,6 +185,7 @@ onBeforeUnmount(() => {
               </div>
             </li>
           </ol>
+          <div ref="slot" class="slot" aria-hidden="true" />
           <div class="rail" aria-hidden="true">
             <span v-for="(s, i) in t.delivery.steps" :key="s.title" class="seg" :class="{ now: beat === i }">
               <svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100" height="4" class="track" /><rect :width="((fill[i] ?? 0) * 100).toFixed(1)" height="4" class="done" /></svg>
@@ -296,7 +304,8 @@ onBeforeUnmount(() => {
 }
 
 .scene-live,
-.rail {
+.rail,
+.slot {
   display: none;
 }
 
@@ -330,7 +339,7 @@ onBeforeUnmount(() => {
 .still :deep(svg) {
   width: 100%;
   height: auto;
-  aspect-ratio: 760 / 790;
+  aspect-ratio: 800 / 815;
   border-radius: var(--radius);
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
 }
@@ -395,17 +404,36 @@ onBeforeUnmount(() => {
       linear-gradient(180deg, rgb(7 30 28 / 0.55) 0, rgb(7 30 28 / 0) 12%);
   }
 
+  /*
+   * Wide: the words in the grid's first column, the stage in the second. The stage is a slot of
+   * at most 56rem, centred in its column and in the height; the scene puts its action there
+   * (measure, sceneBox), so at every width it sits inside the content grid, never in a corner.
+   */
   .scene-ui {
     position: relative;
     height: 100%;
     display: grid;
-    align-content: center;
-    gap: var(--space-3);
+    grid-template-columns: min(30rem, 36%) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: var(--space-4);
+    row-gap: var(--space-3);
   }
 
   .beats {
     grid-template-columns: minmax(0, 1fr);
-    width: min(30rem, 36%);
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .slot {
+    display: block;
+    grid-column: 2;
+    grid-row: 1 / -1;
+    justify-self: center;
+    align-self: center;
+    width: min(100%, 56rem);
+    height: calc(100% - 2 * var(--space-3));
+    pointer-events: none;
   }
 
   .beats li {
@@ -446,9 +474,10 @@ onBeforeUnmount(() => {
 
   .rail {
     display: grid;
+    grid-column: 1;
+    grid-row: 3;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.5rem 0.6rem;
-    width: min(30rem, 36%);
   }
 
   .seg {
@@ -487,16 +516,22 @@ onBeforeUnmount(() => {
     color: var(--ink-3);
   }
 
-  /* Narrow screens: the scene above, the words on deeper water below it. */
+  /*
+   * Narrow screens: the scene fills everything above the words, its action standing on the
+   * scene's bottom edge, and the words stand on the bank under it. No empty band, at any height.
+   */
   @media (max-width: 899px) {
-    /* The words stand on the bank: the scene's shore runs on under them. */
     .scene-sticky {
+      display: flex;
+      flex-direction: column;
       background: #263533;
     }
 
     .scene-live {
-      inset: 0 0 auto;
-      height: 54%;
+      position: relative;
+      inset: auto;
+      flex: 1 1 auto;
+      min-height: 0;
     }
 
     .scene-live::after {
@@ -504,13 +539,21 @@ onBeforeUnmount(() => {
     }
 
     .scene-ui {
-      align-content: end;
-      padding-bottom: var(--space-3);
+      flex: 0 0 auto;
+      height: auto;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      padding-block: var(--space-2) var(--space-3);
     }
 
     .beats,
     .rail {
-      width: 100%;
+      grid-column: 1;
+      grid-row: auto;
+    }
+
+    .slot {
+      display: none;
     }
 
     .cap h3 {

@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import KoiArt from '@/pond/KoiArt.vue'
 import { lilyPad, padVeins, ring } from '@/pond/geometry'
 import { koiAt, speedAt } from '@/pond/path'
-import { CARD, PAD, PROMPT, REST, YOU, head, sceneAt } from '@/pond/delivery'
+import { CARD, FISH_W, PAD, PAD_R, PROMPT, REST, WAITING, YOU, chipAt, head, padLabelY, pastedY, pill, sceneAt } from '@/pond/delivery'
 import { useI18n } from '@/i18n'
 
 const props = defineProps<{ tau: number; box: { x: number; y: number; w: number; h: number; ui: number }; id: string; label?: string }>()
@@ -17,22 +17,15 @@ const { t } = useI18n()
 const s = computed(() => sceneAt(props.tau))
 const fish = computed(() => {
   const v = speedAt(head, props.tau)
-  return koiAt(head, props.tau, 19, 'kohaku', props.tau * (3 + Math.min(v / 60, 6)), 0.06 + Math.min(v / 1800, 0.2), -10)
+  return koiAt(head, props.tau, FISH_W, 'kohaku', props.tau * (3 + Math.min(v / 60, 6)), 0.06 + Math.min(v / 1800, 0.2), -10)
 })
-const chip = computed(() => {
-  const p = fish.value.spine[5] ?? REST
-  return { x: p.x, y: p.y - 70 }
-})
+/** The fish's state chip rides above the fish's highest point (delivery.ts). */
+const chip = computed(() => chipAt(fish.value.spine, props.box.ui))
 const f1 = (n: number) => n.toFixed(1)
 const vb = computed(() => `${f1(props.box.x)} ${f1(props.box.y)} ${f1(props.box.w)} ${f1(props.box.h)}`)
 const k = computed(() => f1(props.box.ui))
 /** The card and the prompt are wide: their scale is held lower so a phone's crop keeps them whole. */
 const kb = computed(() => f1(Math.min(props.box.ui, 1.12)))
-
-/** Width of a label of `n` characters at 22 units (mono, 0.6 em; a Han character 1 em). */
-// U+200B (a break opportunity in the Chinese copy) has no width.
-const textW = (text: string, size = 22) => [...text].reduce((w, c) => w + (c === '\u200b' ? 0 : (c.codePointAt(0) ?? 0) > 0x2e80 ? size : size * 0.6), 0)
-const pill = (text: string, extra = 0) => textW(text) + 36 + extra
 
 /** The ring of the 800 ms quiet: an arc that closes as the quiet runs out. */
 function arc(cx: number, cy: number, r: number, u: number): string {
@@ -48,7 +41,7 @@ function arc(cx: number, cy: number, r: number, u: number): string {
 const bank = (() => {
   let d = 'M-3000 770'
   for (let x = -3000; x < 4000; x += 220) d += `Q${x + 110} ${x % 440 === 0 ? 752 : 784} ${x + 220} 770`
-  return `${d}V1400H-3000Z`
+  return `${d}V4000H-3000Z`
 })()
 const stones = (() => {
   const out: Array<{ cx: number; cy: number; rx: number; ry: number; r: number }> = []
@@ -81,13 +74,13 @@ const lines = [H1, H2]
         <ellipse v-for="(st, i) in stones" :key="i" :cx="f1(st.cx)" :cy="f1(st.cy)" :rx="f1(st.rx)" :ry="f1(st.ry)" :transform="`rotate(${f1(st.r)} ${f1(st.cx)} ${f1(st.cy)})`" fill="#3b4e4b" stroke="rgb(0 0 0 / 0.3)" stroke-width="2" />
       </pattern>
     </defs>
-    <rect x="-3000" y="-2000" width="7000" height="4400" :fill="`url(#${id}-water)`" />
+    <rect x="-3000" y="-3000" width="7000" height="7000" :fill="`url(#${id}-water)`" />
 
-    <!-- #review, where the second message comes from. -->
-    <path :d="lilyPad(PAD.x, PAD.y, 46, 2.4)" transform="translate(6 9)" fill="rgb(0 0 0 / 0.25)" />
-    <path :d="lilyPad(PAD.x, PAD.y, 46, 2.4)" :fill="`url(#${id}-pad)`" fill-opacity="0.92" stroke="rgb(20 40 16 / 0.35)" />
-    <path :d="padVeins(PAD.x, PAD.y, 46, 2.4)" fill="none" stroke="#9cc47a" stroke-width="1" opacity="0.7" />
-    <g :transform="`translate(${PAD.x} ${PAD.y + 82}) scale(${k})`"><text class="label" text-anchor="middle">#review</text></g>
+    <!-- #review, where the second message comes from; its name above it. -->
+    <path :d="lilyPad(PAD.x, PAD.y, PAD_R, 2.4)" transform="translate(6 9)" fill="rgb(0 0 0 / 0.25)" />
+    <path :d="lilyPad(PAD.x, PAD.y, PAD_R, 2.4)" :fill="`url(#${id}-pad)`" fill-opacity="0.92" stroke="rgb(20 40 16 / 0.35)" />
+    <path :d="padVeins(PAD.x, PAD.y, PAD_R, 2.4)" fill="none" stroke="#9cc47a" stroke-width="1" opacity="0.7" />
+    <g :transform="`translate(${PAD.x} ${f1(padLabelY(box.ui))}) scale(${k})`"><text class="label" text-anchor="middle" y="8">#review</text></g>
 
     <!-- The ripple where the fish turns to work. -->
     <template v-if="s.ripple >= 0">
@@ -98,7 +91,7 @@ const lines = [H1, H2]
 
     <!-- The bank, your side. -->
     <path :d="bank" fill="#263533" />
-    <rect x="-3000" y="760" width="7000" height="640" :fill="`url(#${id}-stones)`" />
+    <rect x="-3000" y="760" width="7000" height="3240" :fill="`url(#${id}-stones)`" />
 
     <!-- The two messages, before they gather. -->
     <g v-if="s.m2.o > 0" :transform="`translate(${f1(s.m2.x)} ${f1(s.m2.y)})`" :opacity="f1(s.m2.o)" class="letter">
@@ -109,7 +102,7 @@ const lines = [H1, H2]
       <rect x="-26" y="-18" width="52" height="36" rx="6" />
       <path d="M-26 -13L0 4L26 -13" />
     </g>
-    <g v-if="s.waitingChip > 0" :transform="`translate(${(335 + 392) / 2} 650) scale(${k})`" :opacity="f1(s.waitingChip)" class="chip">
+    <g v-if="s.waitingChip > 0" :transform="`translate(${WAITING.x} ${WAITING.y}) scale(${k})`" :opacity="f1(s.waitingChip)" class="chip">
       <rect :x="-pill(t.delivery.scene.waiting) / 2" y="-17" :width="pill(t.delivery.scene.waiting)" height="34" rx="17" />
       <text text-anchor="middle" y="7">{{ t.delivery.scene.waiting }}</text>
     </g>
@@ -123,7 +116,7 @@ const lines = [H1, H2]
         <rect x="-168" :y="-9 + i * 72" :width="i ? 170 : 210" height="9" rx="4.5" class="card-bar" />
       </g>
     </g>
-    <g v-if="s.gatheredChip > 0" :transform="`translate(${CARD.x} ${CARD.y - 112}) scale(${k})`" :opacity="f1(s.gatheredChip)" class="chip">
+    <g v-if="s.gatheredChip > 0" :transform="`translate(${CARD.x} ${CARD.y - 118}) scale(${k})`" :opacity="f1(s.gatheredChip)" class="chip">
       <rect :x="-pill(t.delivery.scene.gathered) / 2" y="-17" :width="pill(t.delivery.scene.gathered)" height="34" rx="17" />
       <text text-anchor="middle" y="7">{{ t.delivery.scene.gathered }}</text>
     </g>
@@ -143,11 +136,11 @@ const lines = [H1, H2]
         <text text-anchor="middle" y="7">Enter ⏎</text>
       </g>
     </g>
-    <g v-if="s.pastedChip > 0" :transform="`translate(${PROMPT.x - 60} ${PROMPT.y - 118}) scale(${k})`" :opacity="f1(s.pastedChip)" class="chip">
+    <g v-if="s.pastedChip > 0" :transform="`translate(${PROMPT.x - 60} ${f1(pastedY(Number(kb), box.ui))}) scale(${k})`" :opacity="f1(s.pastedChip)" class="chip">
       <rect :x="-pill(t.delivery.scene.pasted) / 2" y="-17" :width="pill(t.delivery.scene.pasted)" height="34" rx="17" />
       <text text-anchor="middle" y="7">{{ t.delivery.scene.pasted }}</text>
     </g>
-    <g v-if="s.delivered > 0" :transform="`translate(${PROMPT.x} ${PROMPT.y + 10}) scale(${k})`" :opacity="f1(s.delivered)" class="chip done">
+    <g v-if="s.delivered > 0" :transform="`translate(${f1(chip.x)} ${f1(chip.y - 46 * box.ui)}) scale(${k})`" :opacity="f1(s.delivered)" class="chip done">
       <rect :x="-pill(t.delivery.scene.delivered, 34) / 2" y="-19" :width="pill(t.delivery.scene.delivered, 34)" height="38" rx="19" />
       <path :d="`M${-pill(t.delivery.scene.delivered, 34) / 2 + 18} 0l6 6l10 -12`" />
       <text :x="-pill(t.delivery.scene.delivered, 34) / 2 + 42" y="7">{{ t.delivery.scene.delivered }}</text>
@@ -160,7 +153,7 @@ const lines = [H1, H2]
       <circle v-else :cx="-pill(t.delivery.scene.working, 22) / 2 + 22" cy="0" r="5.5" class="dot-idle" />
       <text :x="-pill(t.delivery.scene.working, 22) / 2 + 36" y="7">{{ s.fish === 'working' ? t.delivery.scene.working : t.delivery.scene.idle }}</text>
     </g>
-    <g v-if="s.quietShown > 0 && s.fish === 'idle'" :transform="`translate(${f1(chip.x)} ${f1(chip.y - 46 * Number(k))}) scale(${k})`" :opacity="f1(s.quietShown)" class="chip quiet">
+    <g v-if="s.quietShown > 0 && s.fish === 'idle'" :transform="`translate(${f1(chip.x)} ${f1(chip.y - 46 * box.ui)}) scale(${k})`" :opacity="f1(s.quietShown)" class="chip quiet">
       <rect :x="-pill(t.delivery.scene.quiet, 34) / 2" y="-17" :width="pill(t.delivery.scene.quiet, 34)" height="34" rx="17" />
       <circle :cx="-pill(t.delivery.scene.quiet, 34) / 2 + 22" cy="0" r="9" class="quiet-track" />
       <path :d="arc(-pill(t.delivery.scene.quiet, 34) / 2 + 22, 0, 9, s.quiet ?? 1)" class="quiet-arc" />
