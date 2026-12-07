@@ -34,6 +34,8 @@ Evidence: `review/round-12/` (git-ignored).
      flying under the prompt, and the fades are retimed. `test/delivery.test.ts` sweeps scene
      time by 0.005 at every label scale from 1 to 1.25, in both languages: nothing within 4 px.
      A Chrome scrub at 360, 768, 1440 and 2560, in both languages: nothing within 3 px.
+     The four stills (reduced motion) show the whole action and are drawn two by two from 1100 px,
+     in one column below that, and edge to edge on a phone. Their label scale is at most 1.21.
    - Graduate's case: each label takes the nearest clear place, from its preferred places and then
      a grid. It keeps 5 px from other labels and 2.5 px from outlines, pads and the wire's own
      line. A leader may cross only what it names, and labels that still touch are re-placed
