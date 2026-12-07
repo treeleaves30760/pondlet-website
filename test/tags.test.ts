@@ -185,6 +185,8 @@ describe('the label rule, through the hero replay', () => {
         // What is held here is the level reached, so it cannot get worse unnoticed: at most 2.5 % of
         // frames, no breach longer than CEILING_RUN frames. The target is 0; see STATE.md.
         console.log(`${locale} ${width}: ${summary}`)
+        // TAGS_DEBUG="zh-TW 360" lists every breach with its chapter and time, to look at with scripts/tagdebug.ts.
+        if (process.env.TAGS_DEBUG === `${locale} ${width}`) console.log(found.join('\n'))
         expect(badFrames / frames, summary).toBeLessThanOrEqual(0.025)
         expect(longest, summary).toBeLessThanOrEqual(CEILING_RUN)
         // A tag moves rather than jumps: against its fish's head, never further in one frame than its glide plus its fish's turn.
