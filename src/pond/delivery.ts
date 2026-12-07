@@ -31,7 +31,7 @@ export const CARD: Point = { x: 388, y: 630 }
 /** The agent's prompt, drawn above the fish (and above its state). */
 export const PROMPT: Point = { x: 548, y: 328 }
 /** The action's bounds: every label and thing of the scene, at any moment, lies inside (tested). */
-export const ACTION = { x: 150, y: 80, w: 800, h: 825 }
+export const ACTION = { x: 150, y: 50, w: 800, h: 855 }
 
 /** The moments of the rule, in scene time. */
 export const T = {
@@ -234,4 +234,4 @@ export function sceneBox(w: number, h: number, slot?: { x: number; y: number; w:
 
 /** The four stills (reduced motion, no script): the telling moment of each beat. */
 export const STILLS = [2.3, 4.6, 7.0, 9.2] as const
-export const STILL_BOX = { x: ACTION.x, y: ACTION.y + 10, w: ACTION.w, h: ACTION.h - 10 }
+export const STILL_BOX = { ...ACTION }

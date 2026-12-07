@@ -74,8 +74,8 @@ describe('the delivery scene', () => {
 
   /*
    * No label touches another label or a thing, and the message card never touches the prompt, at
-   * any moment, at any label scale a screen asks for (1 on a wide one, up to 1.25 on a 360 px
-   * phone), in both languages: clear by 4 CSS px at the smallest the scene is drawn.
+   * any moment, at any label scale a screen asks for (1 on a wide one, 1.21 on a 360 px phone,
+   * measured in Chrome, the stills included: they are drawn large enough, see DeliverySection.vue), in both languages: clear by 4 CSS px at the smallest the scene is drawn.
    */
   for (const locale of ['en', 'zh-TW'] as const) {
     it(`${locale}: no label touches another label or thing, at any moment`, () => {

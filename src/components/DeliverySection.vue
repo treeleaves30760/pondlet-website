@@ -294,24 +294,37 @@ onBeforeUnmount(() => {
   display: none;
 }
 
+/*
+ * The stills are drawn large enough that their labels need no more than the live scene's scale
+ * (12 px at most 1.25 times their size): two by two from 1100 px, one column (at most 36rem) below,
+ * and on a phone from edge to edge.
+ */
 .beats {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-3);
+  grid-template-columns: minmax(0, 36rem);
+  gap: var(--space-4) var(--space-4);
   margin: 0;
   padding: 0;
 }
 
 @media (min-width: 1100px) {
   .beats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
   .beats {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .still {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+
+  .still :deep(svg) {
+    border-radius: 0;
   }
 }
 
@@ -324,7 +337,7 @@ onBeforeUnmount(() => {
 .still :deep(svg) {
   width: 100%;
   height: auto;
-  aspect-ratio: 800 / 815;
+  aspect-ratio: 800 / 855;
   border-radius: var(--radius);
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
 }
