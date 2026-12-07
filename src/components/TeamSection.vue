@@ -211,7 +211,8 @@ const describe = computed(() => {
             <li><a :href="site.examples.teams">examples/teams</a></li>
             <li><a :href="site.docs.teamFile">docs/team-file.md</a></li>
           </ul>
-        </div>      </div>
+        </div>
+      </div>
     </div>
   </section>
 </template>
