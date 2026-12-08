@@ -13,7 +13,7 @@ import type { Team } from '@/content/teamfile'
 import { closedCurve, ginkgoLeaf, koiShape, lilyPad, padVeins, ring, shore, STONE_SHAPES, type Point, type StonePlace } from './geometry'
 import { formation, HEIGHT, WIDTH } from './formation'
 import { leafSpot, spineOf, type AgentState, type Fish } from './sim'
-import { padLabelBox } from './tags'
+import { padLabelBox, youBox } from './tags'
 import { makeStage, scaleOf, School, stillPose, stillTags as placeStillTags, tagWidthOf, viewOf, type Stage } from './school'
 
 export type Endpoint = string
@@ -102,6 +102,8 @@ const svg = ref<SVGSVGElement | null>(null)
 const animating = ref(false)
 /** Tags and labels grow when the pond is drawn small (school.ts). */
 const k = computed(() => scaleOf(box.value, view.value))
+/** The "you are here" plate, before scaling (the same box the tags keep clear of, at k = 1). */
+const youPlate = computed(() => youBox(plan.value.you, 1, props.words.you))
 let resize: ResizeObserver | null = null
 
 function tagWidth(name: string, extra: string) {
@@ -731,8 +733,10 @@ const stonePath = computed(() => (stoneShape.value ? closedCurve(stoneShape.valu
     </g>
 
     <g v-if="showYou" class="you" aria-hidden="true" :transform="`translate(${plan.you.x} ${plan.you.y}) scale(${k}) translate(${-plan.you.x} ${-plan.you.y})`">
-      <path class="you-mark" :d="`M${plan.you.x - 9} ${plan.you.y - 2}l9 -9l9 9`" />
-      <text class="you-text" :x="plan.you.x + 16" :y="plan.you.y + 2">{{ words.you }}</text>
+      <rect class="you-plate" :x="youPlate.x - youPlate.w / 2" :y="youPlate.y - youPlate.h / 2" :width="youPlate.w" :height="youPlate.h" :rx="youPlate.h / 2" />
+      <circle class="you-ring" :cx="plan.you.x" :cy="plan.you.y - 1" r="7" />
+      <circle class="you-dot" :cx="plan.you.x" :cy="plan.you.y - 1" r="3" />
+      <text class="you-text" :x="plan.you.x + 13" :y="plan.you.y + 5">{{ words.you }}</text>
     </g>
   </svg>
 </template>
@@ -1116,19 +1120,28 @@ const stonePath = computed(() => (stoneShape.value ? closedCurve(stoneShape.valu
   font-size: 13px;
 }
 
-.pond .you-mark {
+/* "You are here": a plate on the bank, a ring with a koi-red dot, as on a map. */
+.pond .you-plate {
+  fill: rgb(6 26 24 / 0.78);
+  stroke: rgb(214 236 228 / 0.32);
+  stroke-width: 1;
+}
+
+.pond .you-ring {
   fill: none;
   stroke: var(--ink);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.pond .you-dot {
+  fill: #ff9a80;
 }
 
 .pond .you-text {
   fill: var(--ink);
   font-family: var(--font-sans);
   font-variation-settings: 'CASL' 1;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 650;
 }
 

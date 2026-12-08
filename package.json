@@ -15,7 +15,8 @@
     "test": "vitest run --exclude test/dist.test.mjs",
     "test:dist": "vitest run test/dist.test.mjs",
     "fonts": "node scripts/fonts.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "test:screen": "node scripts/first-screen.mjs"
   },
   "dependencies": {
     "@unhead/vue": "2.1.17",

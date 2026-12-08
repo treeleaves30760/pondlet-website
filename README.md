@@ -12,8 +12,8 @@ documentation link on the page goes there; the source, roadmap and licence links
 
 The site shows the real product. Every line shown as pondlet's output is a file under
 `src/content/captured/`, printed by pondlet and never edited by hand (tests hold the page to
-those files). The paths in that output (`D:\Github\all-code-program\pondlet-website\.demo\…`)
-are the folder the example teams were made in when the output was captured.
+those files). The paths in that output (`C:\work\…`) are a short neutral folder the example
+teams were made in for the capture, and removed afterwards.
 
 The built page has no inline scripts or styles and loads only same-origin assets, so it runs
 under the strict Content-Security-Policy in `public/_headers`. Without JavaScript every section
@@ -36,6 +36,7 @@ npm run dev
 | `npm test` | Unit, component and render tests (Vitest, happy-dom). Excludes the built-site test. |
 | `npm run build` | Prerenders both pages into `dist/` and writes `dist/sitemap.xml`. |
 | `npm run test:dist` | Checks the `dist/` produced by the last `npm run build`. |
+| `npm run test:screen` | The first screen in the installed Chrome, against `dist/`: the replay's panel at least 48 px above the fold at 1440 × 900, 1366 × 768, 1280 × 720 and 1920 × 1080 in both languages, the lede and buttons above the fold at 768 × 1024, whole lines in the transcript, nothing past the screen's edge. |
 | `npm run preview` | Serves `dist/` locally. |
 | `npm run fonts` | Rebuilds the font subsets in `src/assets/fonts/` (needs Python 3 with fontTools). |
 | `npm run shots -- --out review/round-<n>` | Screenshots of the built site in every width, language and theme (system Chrome; `review/` is ignored by git). |

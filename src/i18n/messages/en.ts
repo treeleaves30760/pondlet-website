@@ -28,8 +28,8 @@ export const en = {
     close: 'Close the menu',
     now: 'You are in',
     theme: 'Theme',
-    toLight: 'Light theme',
-    toDark: 'Dark theme',
+    /** A switch: its name stays, its state (on or off) is the dark theme's. */
+    darkTheme: 'Dark theme',
     switchTo: '中文',
     switchLabel: '切換為繁體中文',
     source: 'Source',
@@ -59,10 +59,12 @@ export const en = {
     replay: 'Play again',
     transcript: 'What pondlet printed',
     stepOf: (step: number, total: number) => `${step} of ${total}`,
-    caption: 'A drawing. The fish take their states from the panel: pondlet’s own output from a team of stand-ins, replayed slower than the three seconds it took.',
+    caption: 'A drawing. The fish take their states from the panel: pondlet’s own output from a team of stand-ins, replayed slower than the four seconds it took.',
     prev: 'Previous moment',
     next: 'Next moment',
     you: 'you',
+    /** The hero's mark on the bank: where the visitor stands, typing the commands. */
+    youHere: 'you are here',
     topAgent: 'top agent',
     states: {
       blocked: 'blocked',
@@ -221,7 +223,7 @@ export const en = {
   start: {
     title: 'Try it today, from source',
     lede: 'No package to download yet. You need git and Rust 1.88 or newer. Every output below was printed by pondlet.',
-    note: 'Every output here was printed by pondlet c6a3950 on Windows 11, with stand-ins in the team file.',
+    note: 'Every output here was printed by pondlet 767b87f on Windows 11, with stand-ins in the team file.',
     copy: 'Copy',
     copied: 'Copied',
     output: (n: number) => `What it printed (${n} lines)`,

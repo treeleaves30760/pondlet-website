@@ -30,8 +30,8 @@ export const zhTW: Messages = {
     close: '關閉選單',
     now: '目前位置',
     theme: '主題',
-    toLight: '淺色主題',
-    toDark: '深色主題',
+    /** A switch: its name stays, its state (on or off) is the dark theme's. */
+    darkTheme: '深色主題',
     switchTo: 'English',
     switchLabel: 'Switch to English',
     source: '原始碼',
@@ -60,10 +60,12 @@ export const zhTW: Messages = {
     replay: '再看一次',
     transcript: 'pondlet 印出的內容',
     stepOf: (step: number, total: number) => `第 ${step} 步，共 ${total} 步`,
-    caption: '這是插畫。魚的狀態取自面板裡的文字：那是 pondlet 自己的輸出，來自一個以替身程式（stub）組成的團隊；那次執行只花了三秒，這裡放慢重播。',
+    caption: '這是插畫。魚的狀態取自面板裡的文字：那是 pondlet 自己的輸出，來自一個以替身程式（stub）組成的團隊；那次執行只花了四秒，這裡放慢重播。',
     prev: '上一刻',
     next: '下一刻',
     you: '你',
+    /** The hero's mark on the bank: where the visitor stands, typing the commands. */
+    youHere: '你在這裡',
     topAgent: 'top agent',
     states: {
       blocked: '卡住',
@@ -217,7 +219,7 @@ export const zhTW: Messages = {
   start: {
     title: '今天就能試，\u200b從原始碼開始',
     lede: '目前還沒有可以下載的套件。你需要 git 與 Rust 1.88 以上。以下每一段輸出，都是 pondlet 實際印出來的。',
-    note: '以上輸出都由 Windows 11 上的 pondlet c6a3950 印出，團隊檔裡用的是替身程式。',
+    note: '以上輸出都由 Windows 11 上的 pondlet 767b87f 印出，團隊檔裡用的是替身程式。',
     copy: '複製',
     copied: '已複製',
     output: (n: number) => `印出的內容（${n} 行）`,

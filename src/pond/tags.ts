@@ -321,10 +321,12 @@ export function padLabelBox(pad: { x: number; y: number; r: number; channel: str
 
 /** "you" and its mark, at the given scale. */
 export function youBox(you: Point, k: number, word: string): Box {
-  const textW = [...word].reduce((n, c) => n + (c === '\u200b' ? 0 : (c.codePointAt(0) ?? 0) > 0x2e80 ? 18 : 10.5), 0)
-  const x0 = you.x - 11 * k
-  const x1 = you.x + (16 + textW + 2) * k
-  return { x: (x0 + x1) / 2, y: you.y - 3 * k, w: x1 - x0, h: 24 * k }
+  const textW = [...word].reduce((n, c) => n + (c === '\u200b' ? 0 : (c.codePointAt(0) ?? 0) > 0x2e80 ? 16.5 : 9.2), 0)
+  // The word is set at 16 units (Recursive Casual 650: about 9.2 a letter; a Han character 16.5).
+  // A plate on the bank: a "you are here" ring at `you`, the word after it (Pond.vue draws it from this box).
+  const x0 = you.x - 17 * k
+  const x1 = you.x + (13 + textW + 13) * k
+  return { x: (x0 + x1) / 2, y: you.y - 1 * k, w: x1 - x0, h: 32 * k }
 }
 
 /** Where fish must not swim: each pad (with a rim) and each pad's label. */

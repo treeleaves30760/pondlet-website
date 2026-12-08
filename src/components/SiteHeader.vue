@@ -105,7 +105,10 @@ onBeforeUnmount(() => {
       </nav>
       <div class="end">
         <a class="lang" :href="otherHref" :hreflang="other.hreflang" :lang="otherLang" :aria-label="t.header.switchLabel">{{ t.header.switchTo }}</a>
-        <button type="button" class="theme" @click="toggleTheme">{{ dark ? t.header.toLight : t.header.toDark }}</button>
+        <button type="button" class="theme icon" :aria-pressed="dark" :aria-label="t.header.darkTheme" :title="t.header.darkTheme" @click="toggleTheme">
+          <svg class="sun" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.6" /><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" /></svg>
+          <svg class="moon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M15.6 12.9A6.6 6.6 0 0 1 7.1 4.4a6.6 6.6 0 1 0 8.5 8.5z" /></svg>
+        </button>
         <a class="source" :href="site.repo" :aria-label="t.header.sourceLabel">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
           <span>{{ t.header.source }}</span>
@@ -122,7 +125,11 @@ onBeforeUnmount(() => {
           </nav>
           <div class="menu-end">
             <a class="lang" :href="otherHref" :hreflang="other.hreflang" :lang="otherLang" :aria-label="t.header.switchLabel">{{ t.header.switchTo }}</a>
-            <button type="button" class="theme" @click="toggleTheme">{{ dark ? t.header.toLight : t.header.toDark }}</button>
+            <button type="button" class="theme" :aria-pressed="dark" @click="toggleTheme">
+              <svg class="sun" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.6" /><path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M4.2 15.8l1.7-1.7M14.1 5.9l1.7-1.7" /></svg>
+              <svg class="moon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M15.6 12.9A6.6 6.6 0 0 1 7.1 4.4a6.6 6.6 0 1 0 8.5 8.5z" /></svg>
+              <span>{{ t.header.darkTheme }}</span>
+            </button>
             <a class="source" :href="site.repo" :aria-label="t.header.sourceLabel">{{ t.header.source }}</a>
           </div>
         </div>
@@ -233,13 +240,69 @@ onBeforeUnmount(() => {
   text-decoration: underline;
 }
 
+/*
+ * The theme is a switch named "Dark theme" (aria-pressed): its name never changes, so its width
+ * never does. The icon shows the theme in force, by CSS from the first paint (before the header
+ * is hydrated): a sun on the light page, a moon on the dark one.
+ */
 .theme {
+  gap: 0.5rem;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
   font: inherit;
   font-size: var(--step--1);
+}
+
+.theme.icon {
+  justify-content: center;
+  width: 2.75rem;
+  margin-inline: -0.55rem;
+  border-radius: 999px;
+}
+
+.theme svg {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.theme .sun circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.theme .moon {
+  display: none;
+  fill: currentColor;
+  stroke: none;
+}
+
+:root[data-theme='dark'] .theme .moon {
+  display: block;
+}
+
+:root[data-theme='dark'] .theme .sun {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .theme .moon {
+    display: block;
+  }
+
+  :root:not([data-theme='light']) .theme .sun {
+    display: none;
+  }
+}
+
+.menu:not([open]) .menu-panel {
+  display: none;
 }
 
 .end {
@@ -342,6 +405,17 @@ onBeforeUnmount(() => {
 @media (max-width: 1239px) {
   .source span {
     display: none;
+  }
+}
+
+/*
+ * The right-hand group keeps one width while the fonts arrive (it holds the language, the theme
+ * switch and Source), so the row of section links beside it does not move when Recursive swaps in.
+ */
+@media (min-width: 1240px) {
+  .end {
+    min-width: 11.8rem;
+    justify-content: flex-end;
   }
 }
 

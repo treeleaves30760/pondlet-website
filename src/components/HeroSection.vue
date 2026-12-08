@@ -41,7 +41,13 @@ let observer: IntersectionObserver | null = null
 let started = false
 
 const chapter = computed(() => chapters[chapterIndex.value] as Chapter)
-const lines = computed(() => chapter.value.steps.slice(0, stepIndex.value + 1).flatMap((s) => s.lines))
+/** The transcript so far, one entry per printed line (so a wrapped line hangs at its own start). */
+const lines = computed(() =>
+  chapter.value.steps
+    .slice(0, stepIndex.value + 1)
+    .flatMap((s) => s.lines)
+    .flatMap((l) => (l.kind === 'command' ? [l] : l.text.split('\n').map((text) => ({ kind: l.kind, text })))),
+)
 const describe = computed(() => t.pond.describe[chapter.value.id])
 const atEnd = computed(() => chapterIndex.value === chapters.length - 1 && stepIndex.value === chapter.value.steps.length - 1)
 
@@ -270,7 +276,7 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
           :states="states"
           :title="t.pond.label"
           :description="describe"
-          :words="{ you: t.pond.you, topAgent: t.pond.topAgent, states: t.pond.states }"
+          :words="{ you: t.pond.youHere, topAgent: t.pond.topAgent, states: t.pond.states }"
           :paused="frozen"
           show-you
           :keep-out="keepOut"
@@ -366,9 +372,18 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
     radial-gradient(60% 80% at 15% 30%, #0b2b28 0%, rgb(11 43 40 / 0) 80%),
     linear-gradient(180deg, #123f3a 0%, #0d3330 60%, #0a2826 100%);
   --header-h: 3.82rem;
+  --pad-top: clamp(1rem, 0.2rem + 2.2vh, 3.4rem);
+  /* The panel ends this far above the fold on a wide screen, the shore showing under it. */
+  --pad-bottom: clamp(3.3rem, 0.8rem + 4vh, 5rem);
 
-  padding-top: clamp(1.2rem, 0.2rem + 2.6vh, 3.4rem);
+  padding-top: var(--pad-top);
   padding-bottom: clamp(1rem, 0.5rem + 2vh, 2rem);
+}
+
+@media (min-width: 1100px) {
+  .hero {
+    padding-bottom: var(--pad-bottom);
+  }
 }
 
 /* In the Chinese headline the Latin line is set a little smaller and lighter, to sit with the Han. */
@@ -385,6 +400,7 @@ html[lang='zh-Hant-TW'] .title .latin {
  * a little, as a typesetter would kern it, still clear of the character.
  */
 .title .stop {
+  font-family: var(--font-zh);
   font-weight: 400;
   margin-inline-start: -0.16em;
 }
@@ -418,9 +434,9 @@ html[lang='zh-Hant-TW'] .title .latin {
 /*
  * The entrance, on every load: the water is there from the first paint (it is this section's
  * background), then the pads open on it, the fish rise into view and their tags come up, then the
- * panel settles into place, all within about a second. Opacity and transform only, so nothing
- * moves the layout; the headline is never animated, so it paints first and stays the largest
- * paint. The panel only slides (no fade), so it is painted, and counted, from the first frame.
+ * panel fades in where it stands, all within about a second. Opacity and transform only, so
+ * nothing moves the layout; the headline is never animated, so it paints first and stays the
+ * largest paint. Nothing on the page moves once it has arrived.
  * Plain CSS: it plays before the page is hydrated, and without script. Off under reduced motion.
  */
 @media (prefers-reduced-motion: no-preference) {
@@ -455,8 +471,9 @@ html[lang='zh-Hant-TW'] .title .latin {
     animation: hero-fade-in 0.45s 0.6s ease-out both;
   }
 
+  /* The panel fades in where it stands: it never slides, so nothing moves once it has arrived. */
   .dock {
-    animation: hero-dock-in 0.55s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: hero-fade-in 0.5s 0.45s ease-out both;
   }
 }
 
@@ -477,12 +494,6 @@ html[lang='zh-Hant-TW'] .title .latin {
 @keyframes hero-fade-in {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes hero-dock-in {
-  from {
-    transform: translateY(1.4rem);
   }
 }
 
@@ -551,14 +562,15 @@ html[lang='zh-Hant-TW'] .title .latin {
     '. .'
     'dock .';
   column-gap: var(--space-4);
-  min-height: calc(max(100svh, 46rem) - var(--header-h) - clamp(1.2rem, 0.2rem + 2.6vh, 3.4rem) - clamp(1rem, 0.5rem + 2vh, 2rem));
+  min-height: calc(max(100svh, 40rem) - var(--header-h) - var(--pad-top) - var(--pad-bottom));
 }
 
 .title {
   grid-area: title;
   position: relative;
   z-index: 2;
-  font-size: clamp(2.5rem, 0.9rem + 4.1vw, 6.4rem);
+  /* By the width, and by the height on a short wide screen, so the whole first screen fits it. */
+  font-size: clamp(2.5rem, min(0.9rem + 4.1vw, 7.3svh), 6.4rem);
   font-weight: 760;
   line-height: 0.96;
   letter-spacing: -0.03em;
@@ -571,8 +583,13 @@ html[lang='zh-Hant-TW'] .title .latin {
   white-space: nowrap;
 }
 
+/*
+ * The Chinese headline is one voice in two scripts: its Han in a rounded heavy face (GenSen
+ * Rounded, fonts.css) that answers Recursive's casual strokes, "coding agent" in Recursive.
+ */
 html[lang='zh-Hant-TW'] .title {
-  font-size: clamp(2.3rem, 0.8rem + 3.7vw, 5.8rem);
+  font-family: 'Recursive Pond', 'Recursive Fallback', 'GenSen Headline', var(--font-zh);
+  font-size: clamp(2.3rem, min(0.8rem + 3.7vw, 6.4svh), 5.8rem);
   font-weight: 900;
   line-height: 1.16;
   letter-spacing: 0.01em;
@@ -599,7 +616,7 @@ html[lang='zh-Hant-TW'] .title {
 }
 
 .lede {
-  font-size: clamp(1.05rem, 0.9rem + 0.45vw, 1.6rem);
+  font-size: clamp(1.05rem, min(0.9rem + 0.45vw, 2.5svh), 1.6rem);
   line-height: 1.45;
   color: var(--ink-2);
   max-width: 24em;
@@ -637,7 +654,7 @@ html[lang='zh-Hant-TW'] .lede {
 .status {
   font-size: var(--step--1);
   color: var(--ink-2);
-  max-width: 34em;
+  max-width: min(100%, 46em);
   line-height: 1.5;
   text-shadow: 0 1px 10px rgb(3 20 18 / 0.7);
 }
@@ -660,6 +677,9 @@ html[lang='zh-Hant-TW'] .lede {
   position: relative;
   z-index: 2;
   display: grid;
+  /* As wide as its column, whatever the chapters' words measure: the transcript's type is sized
+     from this width, so a font arriving late must not change it (and with it the panel's height). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   min-width: 0;
   margin-top: var(--space-2);
@@ -843,27 +863,97 @@ html[lang='zh-Hant-TW'] .lede {
 }
 
 /*
- * Ten lines, in every chapter and at every width from 641 px: the longest chapter but one (a
- * question comes up) fills it exactly, so the panel's height never changes; the review run's
- * 27 lines scroll, the newest kept in view.
+ * A whole number of lines (`--lines`, fewer on a short screen), the same in every chapter, so
+ * the panel's height never changes; a longer chapter scrolls, the newest line kept in view. The
+ * scroll box has no padding of its own (the padding is the scroller's), so its height is exactly
+ * that many lines and it stops on line boundaries: no line is ever cut in half at the top. A line
+ * longer than the panel wraps, its continuation indented; nothing runs out of the right edge.
  */
+.scroller {
+  --lines: 9;
+
+  padding: 0.7rem 0 0.7rem 0.9rem;
+}
+
 .transcript {
   margin: 0;
-  height: calc(15em + 1.4rem);
-  overflow: auto;
-  padding: 0.7rem 0.9rem;
+  height: calc(var(--lines) * 1.5em);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  padding: 0 0.9rem 0 0;
   font-family: var(--font-code);
   font-variation-settings: 'MONO' 1, 'CASL' 0;
-  /* The widest line the replay prints is 78 columns: fit it to the panel. */
+  /* The widest line the replay prints is 78 columns: fit it to the panel where it can. */
   font-size: clamp(0.69rem, calc((100cqw - 1.9rem) / 47.6), 0.95rem);
   line-height: 1.5;
   color: #d7e6e0;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .ln {
   display: block;
   min-height: 1.5em;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  scroll-snap-align: start;
+}
+
+@media (max-height: 860px) {
+  .scroller {
+    --lines: 8;
+  }
+}
+
+@media (max-height: 820px) {
+  .scroller {
+    --lines: 6;
+  }
+}
+
+/* A short wide screen (a 1280 × 720 laptop): the same first screen, set a little tighter. */
+@media (min-width: 1100px) and (max-height: 780px) {
+  .title {
+    font-size: clamp(2.5rem, min(0.9rem + 4.1vw, 6.5svh), 6.4rem);
+  }
+
+  html[lang='zh-Hant-TW'] .title {
+    font-size: clamp(2.3rem, min(0.8rem + 3.7vw, 5.9svh), 5.8rem);
+  }
+
+  .text {
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+  }
+
+  .lede {
+    line-height: 1.38;
+  }
+
+  html[lang='zh-Hant-TW'] .lede {
+    line-height: 1.6;
+  }
+
+  .dock {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 740px) {
+  .title {
+    font-size: clamp(2.5rem, min(0.9rem + 4.1vw, 5.9svh), 6.4rem);
+  }
+
+  html[lang='zh-Hant-TW'] .title {
+    font-size: clamp(2.3rem, min(0.8rem + 3.7vw, 5.4svh), 5.8rem);
+  }
+}
+
+@media (min-height: 1000px) {
+  .scroller {
+    --lines: 10;
+  }
 }
 
 .ln.cmd {
@@ -883,15 +973,18 @@ html[lang='zh-Hant-TW'] .lede {
   line-height: 1.4;
 }
 
-/* Narrower screens: the headline, then the pond, then the words, then the replay. */
+/*
+ * Narrower screens: the headline and the words on the water first (the lede and both buttons
+ * above the fold), then the school below them, then the replay.
+ */
 @media (max-width: 1099px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas:
       'title'
-      'pond'
       'text'
+      'pond'
       'dock';
     min-height: 0;
   }
@@ -1013,11 +1106,20 @@ html[lang='zh-Hant-TW'] .lede {
     pointer-events: none;
   }
 
-  .transcript {
-    font-size: 0.72rem;
-    height: 9.5rem;
-    padding-right: 2.4rem;
+  .scroller {
+    --lines: 8;
   }
 
+  .transcript {
+    font-size: 0.72rem;
+    padding-right: 2.4rem;
+    white-space: pre;
+    overflow: auto;
+  }
+
+  .ln {
+    padding-left: 0;
+    text-indent: 0;
+  }
 }
 </style>
