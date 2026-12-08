@@ -220,7 +220,7 @@ export const zhTW: Messages = {
   start: {
     title: '今天就能試，\u200b從原始碼開始',
     lede: '目前還沒有可以下載的套件。你需要 git 與 Rust 1.88 以上。以下每一段輸出，都是 pondlet 實際印出來的。',
-    note: '以上輸出都由 Windows 11 上的 pondlet 767b87f 印出，團隊檔裡用的是替身程式。',
+    note: '以上輸出都由 Windows 11 上的 pondlet 648091a 印出，團隊檔裡用的是替身程式。',
     copy: '複製',
     copied: '已複製',
     output: (n: number) => `印出的內容（${n} 行）`,

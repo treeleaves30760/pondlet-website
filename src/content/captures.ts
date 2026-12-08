@@ -1,6 +1,6 @@
 /**
  * pondlet's own output, as the site shows it. Every file under `captured/` was written by the
- * pondlet release binary built from the public repository at commit 767b87f (`pondlet 0.0.1`)
+ * pondlet release binary built from the public repository at commit 648091a (`pondlet 0.0.1`)
  * on Windows 11 on 2026-12-08, with stand-in agents in place of the agent CLIs:
  * `scripts/capture/capture.ps1`, `stub.ps1` and `finish.ps1` say exactly how, and
  * `captured/_commands.txt` lists each command with its exit code.

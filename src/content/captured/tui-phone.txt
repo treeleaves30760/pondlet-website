@@ -1,9 +1,9 @@
- pondlet  1:agents  2:team  │  ◆ 1  ● 1 09:07
+ pondlet  1:agents  2:team  │  ◆ 1  ● 1 09:50
 ╭─┐agents 3┌─────────────────────┐up┌─┐down┌─╮
 │ name              state    age  last       │
 │ ◆ review-team     blocked  3/3 up          │
 │   ○ lead          idle     14s  → user     │
-│▌  ├─ ● developer  working  15s             │
+│▌  ├─ ● developer  working  14s             │
 │   └─ ◆ reviewer   blocked  14s  → lead     │
 │                                            │
 │                                            │
@@ -14,7 +14,7 @@
 │                                            │
 ╰─┘⏎ attach└─┘message└─┘stop└─┘x remove└─────╯
 ╭─┐developer ● working┌───────────┐⏎ attach┌─╮
-│ state from osc, 15s ago · pid 39796        │
+│ state from osc, 14s ago · pid 35052        │
 │ posted on #review                          │
 │ developer> [from user]keep working on the  │
 │                                            │
@@ -32,7 +32,7 @@
 │ no mail waiting · 3 in all                 │
 │ 15s user (delivered) keep working on the…  │
 │ 23s #tasks · user (delivered) fix the…     │
-│ 39s briefing from pondlet (delivered) You… │
+│ 40s briefing from pondlet (delivered) You… │
 │                                            │
 │                                            │
 │                                            │

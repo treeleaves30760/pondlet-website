@@ -1,5 +1,5 @@
-review-team  ws-bte0pfzj  idle  3 running  C:\work\review-team
+review-team  ws-ya03w9zr  idle  3 running  C:\work\review-team
 AGENT      STATE  SOURCE  INBOX  PASTE  PID    LAST
-developer  idle   osc 3s  -      on     39796
-lead       idle   osc 2s  -      on     34760
-reviewer   idle   osc 2s  -      on     46852
+developer  idle   osc 3s  -      on     35052
+lead       idle   osc 3s  -      on     46124
+reviewer   idle   osc 2s  -      on     47900

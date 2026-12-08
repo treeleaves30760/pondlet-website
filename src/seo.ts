@@ -16,7 +16,7 @@ export const absoluteUrl = (path: string): string => `${site.origin}${path}`
  * prints it; test/seo.test.ts holds the two together). It is the version the site describes,
  * not a release: pondlet has none.
  */
-export const capturedFrom = { version: '0.0.1', commit: '767b87f' } as const
+export const capturedFrom = { version: '0.0.1', commit: '648091a' } as const
 
 /**
  * Operating systems pondlet has really run on (Status: "it compiles for Unix and has run only on

@@ -225,7 +225,7 @@ export const en = {
   start: {
     title: 'Try it today, from source',
     lede: 'No package to download yet. You need git and Rust 1.88 or newer. Every output below was printed by pondlet.',
-    note: 'Every output here was printed by pondlet 767b87f on Windows 11, with stand-ins in the team file.',
+    note: 'Every output here was printed by pondlet 648091a on Windows 11, with stand-ins in the team file.',
     copy: 'Copy',
     copied: 'Copied',
     output: (n: number) => `What it printed (${n} lines)`,

@@ -1,5 +1,5 @@
-review-team  ws-bte0pfzj  done  3 running  C:\work\review-team
+review-team  ws-ya03w9zr  done  3 running  C:\work\review-team
 AGENT      STATE  SOURCE   INBOX  PASTE  PID    LAST
-developer  idle   osc 6s   -      on     39796
-lead       done   osc 20s  -      on     34760  report → user: plan written…
-reviewer   idle   osc 5s   -      on     46852
+developer  idle   osc 6s   -      on     35052
+lead       done   osc 20s  -      on     46124  report → user: plan written…
+reviewer   idle   osc 4s   -      on     47900

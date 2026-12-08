@@ -1,4 +1,4 @@
- pondlet  1:agents  2:team  │  ◆ 1 blocked  ● 1 working  ○ 1 idle                             09:07
+ pondlet  1:agents  2:team  │  ◆ 1 blocked  ● 1 working  ○ 1 idle                             09:50
 ╭─┐agents 3┌───────────────────────────────────────────────────────────────────────────┐up┌─┐down┌─╮
 │ name              state    age  last                                                             │
 │ ◆ review-team     blocked  3/3 up · C:\work\review-team                                          │
@@ -11,7 +11,7 @@
 │                                                                                                  │
 ╰─┘⏎ attach└─┘message└─┘stop└─┘x remove└──────────────────────────────────────────────┘c #channel└─╯
 ╭─┐developer ● working┌─────────────────────────────────────────────────────────────────┐⏎ attach┌─╮
-│ state from osc, 14s ago · pid 39796 · no hooks                                                   │
+│ state from osc, 14s ago · pid 35052 · no hooks                                                   │
 │   editing src/store.rs                                                                           │
 │   editing src/lib.rs                                                                             │
 │   test cache::cache_tests_3 ... ok                                                               │
@@ -25,6 +25,6 @@
 │ no mail waiting · 3 in all                                                                       │
 │ 15s user (delivered) keep working on the cache layer                                             │
 │ 23s #tasks · user (delivered) fix the failing test in parser.rs                                  │
-│ 39s briefing from pondlet (delivered) You are the developer. Tasks arrive from #tasks…           │
+│ 40s briefing from pondlet (delivered) You are the developer. Tasks arrive from #tasks…           │
 ╰─┘message└───────────────────────────────────────────────────────────────────────────┘c #channel└─╯
  ⏎ attach · m message · s stop · x remove                                  L layout  ? help  q quit
