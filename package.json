@@ -16,7 +16,10 @@
     "test:dist": "vitest run test/dist.test.mjs",
     "fonts": "node scripts/fonts.mjs",
     "shots": "node scripts/shots.mjs",
-    "test:screen": "node scripts/first-screen.mjs"
+    "test:screen": "node scripts/first-screen.mjs",
+    "test:layout": "node scripts/layout-check.mjs",
+    "test:behaviour": "node scripts/behaviour-check.mjs",
+    "hero-boxes": "node scripts/hero-boxes.mjs"
   },
   "dependencies": {
     "@unhead/vue": "2.1.17",

@@ -27,6 +27,9 @@ jobs:
       - run: npm run test:dist
       # The first screen in the runner's own Chrome: the panel above the fold, whole lines.
       - run: npm run test:screen
+      # The pinned scenes, inline code and the page's height; links to steps, the skip link, copying.
+      - run: npm run test:layout
+      - run: npm run test:behaviour
       # Hand the tested bytes to the deploy job so it never rebuilds.
       - name: Upload dist
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'treeleaves30760/pondlet-website'

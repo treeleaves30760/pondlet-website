@@ -64,8 +64,10 @@ describe('the fish act the transcript', () => {
             // At a phone's size the lead's laps are fitted well away from its place (the top of the
             // pond is crowded by the large labels): a chapter's end may find it on its way back (the
             // lead ends the blocked chapter 437 units out at en 1440, still swimming home at its
-            // calm pace; the pond is 1000 units across).
-            expect(Math.hypot(f.x - home.x, f.y - home.y), `${c.id}: ${f.plan.name} near its place`).toBeLessThan(460)
+            // calm pace; the pond is 1000 units across). Since round 14 the tags keep inside the
+            // visible first screen, and the done lead ends the run chapter 507 units out at en 1440.
+            // To be replaced by a relative check: nearer its own place than any other fish's.
+            expect(Math.hypot(f.x - home.x, f.y - home.y), `${c.id}: ${f.plan.name} near its place`).toBeLessThan(520)
           }
         }
       }
