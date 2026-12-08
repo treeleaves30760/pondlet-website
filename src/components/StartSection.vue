@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import RichText from './RichText.vue'
+import Shore from './Shore.vue'
 import TermText from './TermText.vue'
 import { capture, type CaptureKey } from '@/content/captures'
 import { commands, site } from '@/content/site'
@@ -111,17 +112,16 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
       </div>
 
       <!--
-        One terminal window, its eight steps a stepper. The tabs are links to each step's anchor,
-        so a deep link (#step-run) works before the section hydrates: CSS shows the :target step.
-        Once hydrated, the tabs follow the tabs pattern (arrow keys, Home, End; roving focus).
-        Without script every step is shown, in order, and the tabs are a list of links.
+        The eight steps are stepping stones across a stream, and the step you stand on is open in
+        the terminal on the near bank. The stones are tabs and links to each step's anchor, so a deep
+        link (#step-run) works before the section hydrates: CSS shows the :target step. Once
+        hydrated, they follow the tabs pattern (arrow keys, Home, End; roving focus). Without
+        script the stream is not drawn and every step stands in order.
       -->
       <div class="window" :class="{ hydrated }">
-        <div class="bar" aria-hidden="true">
-          <span class="where">pondlet · {{ String(active + 1).padStart(2, '0') }} / {{ String(t.start.steps.length).padStart(2, '0') }}</span>
-        </div>
-        <div class="body">
-          <div class="rail" role="tablist" :aria-label="t.start.stepsLabel" aria-orientation="vertical" @keydown="onKey">
+        <div class="stream">
+          <Shore />
+          <div class="rail rise" role="tablist" :aria-label="t.start.stepsLabel" aria-orientation="horizontal" @keydown="onKey">
             <a
               v-for="(s, i) in t.start.steps"
               :id="`tab-${s.id}`"
@@ -129,7 +129,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
               ref="tabs"
               :href="`#step-${s.id}`"
               role="tab"
-              class="tab"
+              class="tab stone"
               :class="{ on: active === i }"
               :aria-selected="active === i ? 'true' : 'false'"
               :aria-controls="`step-${s.id}`"
@@ -140,7 +140,13 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
               <span class="label">{{ s.title }}</span>
             </a>
           </div>
+          <Shore flip />
+        </div>
 
+        <div class="screen">
+          <div class="bar" aria-hidden="true">
+            <span class="where">pondlet · {{ String(active + 1).padStart(2, '0') }} / {{ String(t.start.steps.length).padStart(2, '0') }}</span>
+          </div>
           <div class="panels">
             <section
               v-for="(s, i) in t.start.steps"
@@ -157,7 +163,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
                 <RichText :text="s.text" />
               </div>
               <div class="blocks">
-                <div v-for="(b, k) in blocks[s.id] ?? []" :key="k" class="block" :class="{ table: b.table }">
+                <div v-for="(b, k) in blocks[s.id] ?? []" :key="k" class="block">
                   <!-- The pane: the block and, in its top-right corner, its Copy button. Long lines scroll sideways inside it. -->
                   <div class="pane">
                     <pre
@@ -204,22 +210,22 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 <style scoped>
 /*
  * Without script (and in a browser that cannot tell), every step stands in order, as a list:
- * the words, then the commands and what pondlet printed. With script, the same markup is one
- * terminal window whose steps are tabs (see the end of this sheet).
+ * the words, then the commands and what pondlet printed. With script, the same markup is a
+ * stream crossed by eight stones and one terminal on its near bank (the end of this sheet).
  */
 .window {
   border-top: 1px solid var(--line);
 }
 
+.stream,
 .bar,
-.rail,
 .next {
   display: none;
 }
 
 .panel {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr);
   gap: var(--space-2) var(--space-4);
   padding-block: var(--space-3);
   border-bottom: 1px solid var(--line);
@@ -241,11 +247,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
   font-variation-settings: 'MONO' 1;
   font-weight: 700;
   color: var(--teal-ink);
-  font-size: var(--step-1);
+  font-size: var(--step-0);
 }
 
 .words h3 {
-  font-size: var(--step-2);
+  font-size: var(--step-0);
 }
 
 .words :deep(p) {
@@ -260,17 +266,16 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
   min-width: 0;
 }
 
+/* A block is never wider than its column: a long line scrolls inside it (below). */
 .block {
-  position: relative;
   min-width: 0;
 }
 
 /*
  * A block keeps its lines whole: a command or a path is never broken inside a word. A line
  * wider than the block scrolls sideways inside it, and shows that it does: the right edge fades
- * while there is more (following the block's own scroll), and the scrollbar is drawn.
- * The Copy button sits in the block's top-right corner at every width; the first line keeps
- * clear of it (room on the right on a wide screen, a strip above the text on a narrow one).
+ * while there is more (following the block's own scroll), and the scrollbar is drawn. Copy has
+ * a strip of its own above the text, in the block's top-right corner, at every width.
  */
 .pane {
   position: relative;
@@ -287,18 +292,18 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 }
 
 .block > .pane .term {
-  padding-right: 5.5rem;
+  padding-top: 3.1rem;
 }
 
 .pane::after {
   content: '';
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
   width: 3rem;
   border-radius: 0 12px 12px 0;
-  background: linear-gradient(90deg, rgb(13 29 28 / 0), var(--term-bg) 85%);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0), var(--term-bg) 85%);
   pointer-events: none;
   opacity: 0;
   animation: start-more linear both;
@@ -307,11 +312,8 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 
 .out summary {
   width: fit-content;
-  min-height: 2.75rem;
-  padding: 0.6rem 0;
   color: var(--ink-2);
   font-size: var(--step--1);
-  cursor: pointer;
 }
 
 @keyframes start-more {
@@ -326,15 +328,16 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 .copy {
   position: absolute;
   z-index: 1;
-  top: 0.55rem;
-  right: 0.55rem;
-  min-height: 2.2rem;
+  top: 0.4rem;
+  right: 0.4rem;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
   padding: 0.25rem 0.8rem;
   border: 1px solid rgb(211 224 218 / 0.35);
   border-radius: 8px;
   background: var(--term-bg-2);
   color: var(--term-fg);
-  font-size: 0.78rem;
+  font-size: var(--step--1);
   cursor: pointer;
 }
 
@@ -352,25 +355,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 
 .note {
   font-size: var(--step--1);
-  color: var(--ink-3);
 }
 
 @media (max-width: 899px) {
   .panel {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Narrow: the button keeps the corner, and the text starts under it, in a strip of its own. */
-  .block > .pane .term {
-    padding-top: 3.3rem;
-    padding-right: 1.15rem;
-  }
-
-  .copy {
-    top: 0.4rem;
-    right: 0.4rem;
-    min-height: 2.75rem;
-    min-width: 2.75rem;
   }
 }
 
@@ -384,24 +373,149 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 }
 
 /*
- * With script: one terminal window. A rail of eight tabs, and the step shown beside it: its
- * sentence, its commands with Copy, what pondlet printed, and the way on to the next step.
+ * With script: the stream and the terminal. The stream runs from edge to edge of the screen, its
+ * banks the page's own shore; eight stones cross it in a zigzag. The stone you stand on is lit, a
+ * ring spreads round it on the water, and the koi waits beside it.
  */
 @media (scripting: enabled) {
+  .start {
+    overflow-x: clip;
+  }
+
   .window {
+    border: 0;
+    scroll-margin-top: 4rem;
+  }
+
+  .stream {
+    --focus: #f2fbf8;
+
+    display: block;
+    margin: calc(-1 * var(--space-2)) calc(50% - 50vw) 0;
+    background:
+      radial-gradient(45% 80% at 22% 55%, rgb(74 148 136 / 0.4), rgb(74 148 136 / 0) 70%),
+      linear-gradient(180deg, #0f3a36, #0b2c29);
+  }
+
+  .rail {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 0.4rem clamp(0.5rem, 1.6vw, 2.2rem);
+    max-width: var(--max);
+    margin: -0.6rem auto 0;
+    padding: 0 var(--gutter) 2.2rem;
+  }
+
+  .stone {
+    --cur: none;
+
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.1rem;
+    min-height: 5.6rem;
+    padding: 0.6rem 0.4rem;
+    border-radius: 47% 53% 44% 56% / 56% 48% 52% 44%;
+    background: radial-gradient(110% 90% at 35% 25%, var(--top, #ccd4cd), #a3aea7 62%, #85928a);
+    box-shadow:
+      0 9px 0 -3px rgb(3 18 16 / 0.5),
+      0 16px 24px -12px rgb(0 0 0 / 0.7);
+    color: #0f2e2c;
+    text-align: center;
+    text-decoration: none;
+    line-height: 1.2;
+  }
+
+  .stone:nth-child(even) {
+    margin-top: 1.8rem;
+  }
+
+  .stone:nth-child(4n + 3) {
+    border-radius: 55% 45% 52% 48% / 46% 56% 44% 54%;
+  }
+
+  .stone .n {
+    color: inherit;
+  }
+
+  .stone .label {
+    font-size: var(--step--1);
+    font-weight: 600;
+  }
+
+  .stone:hover {
+    --top: #e4e9e2;
+  }
+
+  .stone.on,
+  .window:not(.hydrated):has(#step-build:target) #tab-build,
+  .window:not(.hydrated):has(#step-project:target) #tab-project,
+  .window:not(.hydrated):has(#step-init:target) #tab-init,
+  .window:not(.hydrated):has(#step-check:target) #tab-check,
+  .window:not(.hydrated):has(#step-up:target) #tab-up,
+  .window:not(.hydrated):has(#step-run:target) #tab-run,
+  .window:not(.hydrated):has(#step-watch:target) #tab-watch,
+  .window:not(.hydrated):has(#step-down:target) #tab-down {
+    --cur: block;
+    --top: #f6f8f3;
+  }
+
+  /* Before hydration, the address picks the step. */
+  .window:not(.hydrated):has(.panel:target) .stone.on {
+    --cur: none;
+    --top: initial;
+  }
+
+  .stone::before,
+  .stone::after {
+    content: '';
+    display: var(--cur);
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .stone::after {
+    inset: -18% -14%;
+    border: 1.5px solid rgb(214 236 228 / 0.6);
+    border-radius: 50%;
+  }
+
+  .stone::before {
+    left: -62%;
+    bottom: -1.6rem;
+    width: 90%;
+    height: 2rem;
+    background: url('/koi-opener.svg') no-repeat 100% 50% / contain;
+    rotate: -14deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .stone::after {
+      animation: stone-ring 2.6s var(--ease) infinite;
+    }
+
+    .stone::before {
+      animation: stone-koi 3.4s ease-in-out infinite alternate;
+    }
+  }
+
+  .screen {
+    margin-top: var(--space-3);
     border: 1px solid var(--screen-edge);
     border-radius: var(--screen-radius);
     background: var(--term-bg);
     color: var(--term-fg);
     box-shadow: var(--screen-shadow);
     overflow: hidden;
-    scroll-margin-top: 5rem;
   }
 
   .bar {
     display: flex;
     align-items: center;
-    gap: 0.8rem;
     min-height: 2.5rem;
     padding: 0 1rem;
     border-bottom: 1px solid rgb(211 224 218 / 0.12);
@@ -412,98 +526,19 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
     color: color-mix(in oklab, var(--term-fg) 70%, transparent);
   }
 
-  .body {
-    display: grid;
-    grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
-  }
-
-  .rail {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.7rem;
-    border-right: 1px solid rgb(211 224 218 / 0.12);
-  }
-
-  .tab {
-    display: flex;
-    align-items: baseline;
-    gap: 0.7rem;
-    min-height: 2.75rem;
-    padding: 0.65rem 0.8rem;
-    border-radius: 8px;
-    color: color-mix(in oklab, var(--term-fg) 72%, transparent);
-    text-decoration: none;
-    transition:
-      background-color 0.2s ease,
-      color 0.2s ease,
-      scale 0.12s var(--ease);
-  }
-
-  .tab .n {
-    font-size: 0.8rem;
-    color: inherit;
-  }
-
-  .tab:hover {
-    background: rgb(255 255 255 / 0.05);
-    color: var(--term-fg);
-  }
-
-  .tab.on {
-    background: rgb(124 198 185 / 0.14);
-    color: var(--term-fg);
-    box-shadow: inset 3px 0 0 var(--teal);
-  }
-
-  .tab.on .n {
-    color: var(--teal-ink-on-dark, #9fdccf);
-  }
-
-  .tab:focus-visible {
-    outline: 2px solid #9fdccf;
-    outline-offset: -2px;
-  }
-
   .panel {
     display: none;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-3) var(--space-2);
+    padding: var(--space-3);
     border-bottom: 0;
-    align-content: start;
   }
 
-  .panel.on {
-    display: grid;
-  }
-
-  /* Before hydration, the address picks the step. */
-  .window:not(.hydrated) .panels:has(.panel:target) .panel.on:not(:target) {
-    display: none;
-  }
-
+  .panel.on,
   .window:not(.hydrated) .panel:target {
     display: grid;
   }
 
-  .window:not(.hydrated):has(.panel:target) .tab.on {
-    background: none;
-    box-shadow: none;
-    color: color-mix(in oklab, var(--term-fg) 72%, transparent);
-  }
-
-  .window:not(.hydrated):has(#step-build:target) #tab-build,
-  .window:not(.hydrated):has(#step-project:target) #tab-project,
-  .window:not(.hydrated):has(#step-init:target) #tab-init,
-  .window:not(.hydrated):has(#step-check:target) #tab-check,
-  .window:not(.hydrated):has(#step-up:target) #tab-up,
-  .window:not(.hydrated):has(#step-run:target) #tab-run,
-  .window:not(.hydrated):has(#step-watch:target) #tab-watch,
-  .window:not(.hydrated):has(#step-down:target) #tab-down {
-    background: rgb(124 198 185 / 0.14);
-    color: var(--term-fg);
-    box-shadow: inset 3px 0 0 var(--teal);
+  .window:not(.hydrated) .panels:has(.panel:target) .panel.on:not(:target) {
+    display: none;
   }
 
   .panel .n {
@@ -514,8 +549,8 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
     color: var(--term-fg);
   }
 
-  .panel .words :deep(p) {
-    max-width: 44em;
+  .panel .words :deep(p),
+  .panel .out summary {
     color: color-mix(in oklab, var(--term-fg) 80%, transparent);
   }
 
@@ -530,31 +565,14 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
     box-shadow: none;
   }
 
-  /*
-   * In the window, Copy has a strip of its own above the text at every width: a line wider than
-   * the block (a long path) scrolls sideways under nothing, and the fade at the edge is drawn in
-   * the block's own ground, so it reads as "more this way".
-   */
-  .panel .block > .pane .term {
-    padding-top: 3.1rem;
-    padding-right: 1.15rem;
-  }
-
   .panel .pane::after {
-    top: 1px;
-    bottom: 1px;
-    right: 1px;
     background: linear-gradient(90deg, rgb(0 0 0 / 0), color-mix(in srgb, var(--term-bg) 78%, black) 85%);
-  }
-
-  .panel .out summary {
-    color: color-mix(in oklab, var(--term-fg) 80%, transparent);
   }
 
   .next {
     display: block;
+    grid-column: 1 / -1;
     justify-self: end;
-    margin: 0;
   }
 
   .next a {
@@ -570,38 +588,27 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
     text-decoration: none;
   }
 
-  .next a:hover {
-    border-color: #9fdccf;
+  .panel :focus-visible {
+    outline-color: #9fdccf;
   }
 
-  .next a:focus-visible {
-    outline: 2px solid #9fdccf;
-    outline-offset: 2px;
-  }
-
-  /* Narrow: the tabs are a strip above the step that scrolls sideways. */
+  /* Narrower: the stones carry their numbers (the step's name is the terminal's title). */
   @media (max-width: 899px) {
-    .body {
-      grid-template-columns: minmax(0, 1fr);
+    .stone {
+      min-height: 3.8rem;
     }
 
-    .rail {
-      flex-direction: row;
-      overflow-x: auto;
-      padding: 0.5rem;
-      border-right: 0;
-      border-bottom: 1px solid rgb(211 224 218 / 0.12);
-      scrollbar-width: thin;
-      scrollbar-color: rgb(211 224 218 / 0.35) transparent;
+    .stone:nth-child(even) {
+      margin-top: 1.1rem;
     }
 
-    .tab {
-      flex: none;
+    .stone .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
       white-space: nowrap;
-    }
-
-    .tab.on {
-      box-shadow: inset 0 -3px 0 var(--teal);
     }
 
     .panel {
@@ -616,6 +623,31 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
       width: 100%;
       justify-content: center;
     }
+  }
+
+  @media (max-width: 599px) {
+    .rail {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+@keyframes stone-ring {
+  from {
+    scale: 0.86;
+    opacity: 1;
+  }
+
+  to {
+    scale: 1.3;
+    opacity: 0;
+  }
+}
+
+@keyframes stone-koi {
+  to {
+    translate: 0.7rem -0.25rem;
+    rotate: -20deg;
   }
 }
 </style>
