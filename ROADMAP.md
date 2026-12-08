@@ -17,6 +17,23 @@ walk-through; `node scripts/motion.mjs --out review/round-<n>/motion` the frame 
 
 ## Next, in order
 
+Notes from the acceptance of round 13, for the next round:
+
+- Delivery's bank still carries a bare "you" tag while the hero says "you are here": one voice.
+- The choreography test's "near its place" bound (460 units of a 1000-unit pond) proves little:
+  make it relative (a resting fish nearer its own place than any other fish's place, or inside its
+  own lane).
+- The captured `pondlet check` in Team file shows the note about Codex's update prompt, which a
+  newcomer cannot place: capture `check` for a team that does not run Codex, or one sentence beside
+  it (the output itself is never edited).
+- The Chinese page at 360 shifts by 0.18 on about half the cold throttled loads (also in round
+  12): diagnose.
+- The hero's extra 70 ms of blocking time (Lighthouse phone, en) and the entry script at 72 of
+  80 KB.
+- The label rule in motion: five cases are held at their measured levels (`NOT_YET_ZERO` in
+  `test/tags.test.ts`, 50 of 92,096 frames); decided on acceptance to keep them, since nothing a
+  visitor sees breaks the rule any more and tuning moves breaches rather than removing them.
+
 | Step | What |
 |---|---|
 | 1 | The glass case on a phone: no label touches anything any more (round 12), but at 11 px several stand off on long leaders across the pond; consider a larger phone drawing of the floor alone after the lid closes |
