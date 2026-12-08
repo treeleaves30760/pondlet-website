@@ -233,7 +233,7 @@ describe('dist', () => {
           'git clone https://github.com/treeleaves30760/pondlet',
           'cargo build --release',
           'pondlet 0.0.1',
-          'ok D:\\Github\\all-code-program\\pondlet-website\\.demo\\review-team\\pondlet.toml: 3 agent(s), 4 channel(s), 1 wire(s), 1 workflow(s)',
+          'ok C:\\work\\review-team\\pondlet.toml: 3 agent(s), 4 channel(s), 1 wire(s), 1 workflow(s)',
           'reviewer   blocked',
           'lost: ',
           'pre-alpha',
@@ -363,10 +363,14 @@ describe('dist', () => {
     const text = await readFile(join(dist, entry), 'utf8')
     for (const words of ['It types for you, at the right moment', '它替你打字']) assert.ok(!text.includes(words), words)
   })
-  /** Nothing shipped names a user profile, a temp or scratch folder, or the machine that built it. */
+  /**
+   * Nothing shipped names a user profile, a temp or scratch folder, the machine that built it, or
+   * the folder the captures were made in up to round 12 (this site's own tree, under D:\Github);
+   * since round 13 they are made in a neutral C:\work.
+   */
   it('names nothing private in any page, script or stylesheet', async () => {
     const files = (await listFiles(dist)).filter((f) => /\.(html|js|css|txt|xml|json|svg)$/.test(f) || f === '_headers')
-    const generic = /[A-Za-z]:\\Users\\|\/Users\/[A-Za-z]|\/home\/[a-z]|AppData|scratchpad|website-run|\\Temp\\|\/tmp\/|DESKTOP-[A-Z0-9]|LAPTOP-[A-Z0-9]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/
+    const generic = /pondlet-website|all-code-program|[\\/]\.demo[\\/]|[A-Za-z]:\\Github\\|[A-Za-z]:\\Users\\|\/Users\/[A-Za-z]|\/home\/[a-z]|AppData|scratchpad|website-run|\\Temp\\|\/tmp\/|DESKTOP-[A-Z0-9]|LAPTOP-[A-Z0-9]|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/
     const machine = hostname()
     for (const f of files) {
       const body = await read(f)

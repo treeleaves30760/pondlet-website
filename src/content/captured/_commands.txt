@@ -32,6 +32,8 @@ tui-states-ansi	0	pondlet tui --snapshot --size 100x30 --select developer --ansi
 tui-phone	0	pondlet tui --snapshot --size 46x40 --select developer
 tui-phone-ansi	0	pondlet tui --snapshot --size 46x40 --select developer --ansi
 status-reviewer	0	pondlet status reviewer
-mod-install-digest	0	pondlet mod install "D:\Github\all-code-program\pondlet-website\.demo\mods\digest" --yes
-mod-install-changes	0	pondlet mod install "D:\Github\all-code-program\pondlet-website\.demo\mods\changes" --yes
+mod-install-digest	0	pondlet mod install "C:\work\mods\digest" --yes
+mod-install-changes	0	pondlet mod install "C:\work\mods\changes" --yes
 layout-list	0	pondlet layout list
+down	0	pondlet down
+serve-stop	0	pondlet serve stop

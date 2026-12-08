@@ -1,5 +1,5 @@
-review-team  ws-nv4vnv89  idle  3 running  …\pondlet-website\.demo\review-team
+review-team  ws-bte0pfzj  idle  3 running  C:\work\review-team
 AGENT      STATE  SOURCE  INBOX  PASTE  PID    LAST
-developer  idle   osc 2s  -      on     38064
-lead       idle   osc 2s  -      on     40244
-reviewer   idle   osc 2s  -      on     23536
+developer  idle   osc 3s  -      on     39796
+lead       idle   osc 2s  -      on     34760
+reviewer   idle   osc 2s  -      on     46852

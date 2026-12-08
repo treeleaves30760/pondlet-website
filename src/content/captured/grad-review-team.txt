@@ -1,4 +1,4 @@
-graduated 'review-team' as a KohakuTerrarium package in D:\Github\all-code-program\pondlet-website\.demo\examples\review-team\graduate\kt\review-team
+graduated 'review-team' as a KohakuTerrarium package in C:\work\examples\review-team\graduate\kt\review-team
 
 wrote (9):
   kohaku.yaml
@@ -27,6 +27,6 @@ lost or changed (14, also in GRADUATION.md):
   changed: workflow 'review': termination on the root: max_rounds 6 becomes max_turns 6 (the root's own turns, not deliveries); timeout 45m becomes max_duration 2700 (seconds)
   changed: the team file is kept under pondlet/ for reference; KohakuTerrarium does not read it
 
-next (from D:\Github\all-code-program\pondlet-website\.demo\examples\review-team\graduate\kt):
+next (from C:\work\examples\review-team\graduate\kt):
   kt install ./review-team
   kt run @review-team/terrariums/review-team

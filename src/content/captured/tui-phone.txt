@@ -1,4 +1,4 @@
- pondlet  1:agents  2:team  │  ◆ 1  ● 1 17:55
+ pondlet  1:agents  2:team  │  ◆ 1  ● 1 09:07
 ╭─┐agents 3┌─────────────────────┐up┌─┐down┌─╮
 │ name              state    age  last       │
 │ ◆ review-team     blocked  3/3 up          │
@@ -14,7 +14,7 @@
 │                                            │
 ╰─┘⏎ attach└─┘message└─┘stop└─┘x remove└─────╯
 ╭─┐developer ● working┌───────────┐⏎ attach┌─╮
-│ state from osc, 15s ago · pid 38064        │
+│ state from osc, 15s ago · pid 39796        │
 │ posted on #review                          │
 │ developer> [from user]keep working on the  │
 │                                            │

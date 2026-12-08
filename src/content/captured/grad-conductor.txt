@@ -1,4 +1,4 @@
-graduated 'conductor' as a KohakuTerrarium package in D:\Github\all-code-program\pondlet-website\.demo\examples\conductor\graduate\kt\conductor
+graduated 'conductor' as a KohakuTerrarium package in C:\work\examples\conductor\graduate\kt\conductor
 
 wrote (9):
   kohaku.yaml
@@ -28,6 +28,6 @@ lost or changed (15, also in GRADUATION.md):
   changed: workflow 'build': termination on the root: max_rounds 10 becomes max_turns 10 (the root's own turns, not deliveries); timeout 1h becomes max_duration 3600 (seconds)
   changed: the team file is kept under pondlet/ for reference; KohakuTerrarium does not read it
 
-next (from D:\Github\all-code-program\pondlet-website\.demo\examples\conductor\graduate\kt):
+next (from C:\work\examples\conductor\graduate\kt):
   kt install ./conductor
   kt run @conductor/terrariums/conductor

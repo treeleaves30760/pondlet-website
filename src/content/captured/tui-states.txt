@@ -1,7 +1,7 @@
- pondlet  1:agents  2:team  │  ◆ 1 blocked  ● 1 working  ○ 1 idle                             17:55
+ pondlet  1:agents  2:team  │  ◆ 1 blocked  ● 1 working  ○ 1 idle                             09:07
 ╭─┐agents 3┌───────────────────────────────────────────────────────────────────────────┐up┌─┐down┌─╮
 │ name              state    age  last                                                             │
-│ ◆ review-team     blocked  3/3 up · D:\Github\all-code-program\pondlet-website\.demo\review-team │
+│ ◆ review-team     blocked  3/3 up · C:\work\review-team                                          │
 │   ○ lead          idle     14s  → user: plan written to the board: one task for the developer…   │
 │▌  ├─ ● developer  working  14s                                                                   │
 │   └─ ◆ reviewer   blocked  14s  → lead: which database should the cache use: Postgres or SQLite? │
@@ -11,7 +11,7 @@
 │                                                                                                  │
 ╰─┘⏎ attach└─┘message└─┘stop└─┘x remove└──────────────────────────────────────────────┘c #channel└─╯
 ╭─┐developer ● working┌─────────────────────────────────────────────────────────────────┐⏎ attach┌─╮
-│ state from osc, 14s ago · pid 38064 · no hooks                                                   │
+│ state from osc, 14s ago · pid 39796 · no hooks                                                   │
 │   editing src/store.rs                                                                           │
 │   editing src/lib.rs                                                                             │
 │   test cache::cache_tests_3 ... ok                                                               │

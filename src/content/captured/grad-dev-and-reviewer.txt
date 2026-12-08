@@ -1,4 +1,4 @@
-graduated 'dev-and-reviewer' as a KohakuTerrarium package in D:\Github\all-code-program\pondlet-website\.demo\examples\dev-and-reviewer\graduate\kt\dev-and-reviewer
+graduated 'dev-and-reviewer' as a KohakuTerrarium package in C:\work\examples\dev-and-reviewer\graduate\kt\dev-and-reviewer
 
 wrote (8):
   kohaku.yaml
@@ -20,6 +20,6 @@ lost or changed (8, also in GRADUATION.md):
   lost: the team has no root: 'pondlet report' went to an agent's parent or to the user, and KohakuTerrarium has neither; creatures can only talk on channels and wires
   changed: the team file is kept under pondlet/ for reference; KohakuTerrarium does not read it
 
-next (from D:\Github\all-code-program\pondlet-website\.demo\examples\dev-and-reviewer\graduate\kt):
+next (from C:\work\examples\dev-and-reviewer\graduate\kt):
   kt install ./dev-and-reviewer
   kt run @dev-and-reviewer/terrariums/dev-and-reviewer

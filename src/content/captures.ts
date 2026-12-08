@@ -1,13 +1,13 @@
 /**
  * pondlet's own output, as the site shows it. Every file under `captured/` was written by the
- * pondlet release binary built from the public repository at commit c6a3950 (`pondlet 0.0.1`)
- * on Windows 11 on 2026-12-05, with stand-in agents in place of the agent CLIs:
- * `scripts/capture/capture.ps1` and `stub.ps1` say exactly how, and `captured/_commands.txt`
- * lists each command with its exit code.
+ * pondlet release binary built from the public repository at commit 767b87f (`pondlet 0.0.1`)
+ * on Windows 11 on 2026-12-08, with stand-in agents in place of the agent CLIs:
+ * `scripts/capture/capture.ps1`, `stub.ps1` and `finish.ps1` say exactly how, and
+ * `captured/_commands.txt` lists each command with its exit code.
  *
- * Nothing is changed for the site: the teams lived in a folder whose path names nothing private
- * (`D:\Github\all-code-program\pondlet-website\.demo`, deleted afterwards), and
- * `test/captures.test.ts` holds every block on the page to its file.
+ * Nothing is changed for the site: the teams lived in a short neutral folder made for the
+ * capture (`C:\work`, removed afterwards), and `test/captures.test.ts` holds every block on the
+ * page to its file.
  */
 import version from './captured/version.txt?raw'
 import initList from './captured/init-list.txt?raw'

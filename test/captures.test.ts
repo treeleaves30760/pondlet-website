@@ -19,7 +19,7 @@ describe('captured output', () => {
     for (const key of Object.keys(raw) as CaptureKey[]) {
       const page = capture(key)
       expect(squash(page)).toBe(squash(raw[key].replace(/\r\n/g, '\n').replace(/\n+$/, '')))
-      expect(page).not.toMatch(/Users\\|AppData|scratchpad|website-run|Temp\\|DESKTOP-/i)
+      expect(page).not.toMatch(/Users\\|AppData|scratchpad|website-run|Temp\\|DESKTOP-|pondlet-website|all-code-program|\\\.demo\\|[A-Za-z]:\\Github\\/i)
     }
   })
 

@@ -3,14 +3,20 @@
 # private (pondlet prints the canonical path, so a `subst` drive letter does not help: it is
 # resolved back to its target). Writes every output verbatim (UTF-8 bytes, through cmd's
 # redirection) to .\out\<name>.txt and the pids it started to .\pids.json. Leaves the team
-# running for the page screenshots; stop it with `pondlet down; pondlet serve stop` (same
-# PONDLET_CONFIG_DIR), then delete -Root.
+# running for the page screenshots; then finish.ps1 captures `pondlet down` and `pondlet serve
+# stop` and checks that every process is gone; then delete -Root.
+#
+# -Root is a short neutral folder that says nothing about the machine or the site, because the
+# path shows in pondlet's output on the page: round 13 used C:\work (made for the capture and
+# removed after it). Never a folder in the website's own tree.
 param([string]$Bin, [string]$Source, [string]$Root)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $out = Join-Path $here 'out'
 $config = Join-Path $here 'config'
-foreach ($d in $out, $config, $Root) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+# -Root must not exist yet: the capture makes it, and only what it made is removed afterwards.
+if (Test-Path $Root) { throw "$Root exists already: choose a folder that does not" }
+foreach ($d in $out, $config) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
 New-Item -ItemType Directory -Force $out, $config, $Root | Out-Null
 $work = (Resolve-Path $Root).Path
 $env:PONDLET_CONFIG_DIR = $config
@@ -46,7 +52,7 @@ foreach ($t in $teams) {
     Pop-Location
 }
 
-# review-team with stand-ins, in P:\review-team, a git repository with one uncommitted change:
+# review-team with stand-ins, in <Root>\review-team, a git repository with one uncommitted change:
 # the same file, each run line pointed at stub.ps1, and each role_text on one line (the
 # template wraps its roles; the page shows a wrapped briefing with return marks).
 $team = Join-Path $work 'review-team'

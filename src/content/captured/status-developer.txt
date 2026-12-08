@@ -1,13 +1,13 @@
-review-team  ws-nv4vnv89  done  3 running  …\pondlet-website\.demo\review-team
+review-team  ws-bte0pfzj  done  3 running  C:\work\review-team
 AGENT      STATE  SOURCE  INBOX  PASTE  PID    LAST
-developer  idle   osc 6s  -      on     38064
+developer  idle   osc 6s  -      on     39796
 
 developer  idle (osc, 6s ago)
   parent    lead
-  process   pid 38064  t-2  output 6s ago
+  process   pid 39796  t-3  output 6s ago
   paste     bracketed paste on (?2004)
   hooks     not installed: pondlet has no hooks for 'powershell'; it has hooks
             for claude, codex, gemini, qwen, droid only: set hooks = "<tool>"
             if the program is one of those under another name
-  briefing  briefed 22s ago (message #2)
+  briefing  briefed 23s ago (message #2)
   inbox     0 waiting, 0 unconfirmed, 2 in all

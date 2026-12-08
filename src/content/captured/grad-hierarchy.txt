@@ -1,4 +1,4 @@
-graduated 'hierarchy' as a KohakuTerrarium package in D:\Github\all-code-program\pondlet-website\.demo\examples\hierarchy\graduate\kt\hierarchy
+graduated 'hierarchy' as a KohakuTerrarium package in C:\work\examples\hierarchy\graduate\kt\hierarchy
 
 wrote (13):
   kohaku.yaml
@@ -35,6 +35,6 @@ lost or changed (18, also in GRADUATION.md):
   changed: 'pondlet report' becomes, on 'architect', 'writer' (no wire of their own), output wiring to the root, so the root gets the final message of every turn and not only deliberate reports; and, for 'coder', 'tester', a line in system.md asking for reports on 'report_to_root'
   changed: the team file is kept under pondlet/ for reference; KohakuTerrarium does not read it
 
-next (from D:\Github\all-code-program\pondlet-website\.demo\examples\hierarchy\graduate\kt):
+next (from C:\work\examples\hierarchy\graduate\kt):
   kt install ./hierarchy
   kt run @hierarchy/terrariums/hierarchy

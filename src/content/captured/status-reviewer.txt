@@ -1,10 +1,10 @@
-review-team  ws-nv4vnv89  blocked  3 running  …\.demo\review-team
+review-team  ws-bte0pfzj  blocked  3 running  C:\work\review-team
 AGENT     STATE    SOURCE   INBOX  PASTE  PID    LAST
-reviewer  blocked  osc 15s  -      on     23536  blocked → lead: which…
+reviewer  blocked  osc 15s  -      on     46852  blocked → lead: which…
 
 reviewer  blocked (osc, 15s ago)
   parent    lead
-  process   pid 23536  t-3  output 15s ago
+  process   pid 46852  t-2  output 15s ago
   paste     bracketed paste on (?2004)
   hooks     not installed: pondlet has no hooks for 'powershell'; it has hooks
             for claude, codex, gemini, qwen, droid only: set hooks = "<tool>"

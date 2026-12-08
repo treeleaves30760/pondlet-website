@@ -1,7 +1,7 @@
 started lead, developer, reviewer
 
-review-team  ws-nv4vnv89  unknown  3 running  …\.demo\review-team
+review-team  ws-bte0pfzj  unknown  3 running  C:\work\review-team
 AGENT      STATE    SOURCE  INBOX  PASTE  PID    LAST
-developer  unknown  -       1 new  -      38064
-lead       unknown  -       1 new  -      40244
-reviewer   unknown  -       1 new  -      23536
+developer  unknown  -       1 new  -      39796
+lead       unknown  -       1 new  -      34760
+reviewer   unknown  -       1 new  -      46852
