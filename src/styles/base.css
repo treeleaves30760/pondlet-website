@@ -126,8 +126,10 @@ samp {
   background: color-mix(in oklab, var(--ink) 7%, transparent);
   /* Never broken inside: `overflow-wrap: anywhere` split "--path" into "-" / "-path". */
   white-space: nowrap;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  /*
+   * Not `box-decoration-break: clone`: Chrome does not count the cloned padding when it breaks a
+   * line, so a code that wrapped at its space put its pill 4 px past the column's edge.
+   */
 }
 
 /* Inline code in running text (RichText) breaks only at its spaces; each word stays whole. */
@@ -209,7 +211,112 @@ button {
 .section,
 .site-footer {
   content-visibility: auto;
-  contain-intrinsic-size: auto 2400px;
+  contain-intrinsic-size: auto var(--est, 2400px);
+}
+
+/*
+ * The estimates: each section's real height, fitted by width band to measurements in Chrome of
+ * both languages at 360-2560 px wide and 700-1440 px tall (a line in vw, and in svh where the
+ * height matters). One estimate of 2400 px for every section made the page 25 % taller at load
+ * than once scrolled through (18,286 against 14,629 px at 1440x900): the scrollbar's thumb grew
+ * as the reader went down, and a full-page capture ran past the end and repeated the hero. Now
+ * within 2 % (npm run test:layout). Delivery's scene adds 340svh of scrolling when it plays.
+ * Re-fit when a section's copy or layout changes enough to fail that test.
+ */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  #delivery {
+    contain-intrinsic-size: auto var(--est-scene, 2400px);
+  }
+}
+
+@media (max-width: 399px) {
+  #team { --est: calc(4200px - 327.1vw); }
+  #delivery { --est: calc(2644px + 534.0vw); --est-scene: calc(1667px + 180.8vw + 340.0svh); }
+  #screens { --est: calc(3591px - 320.4vw); }
+  #start { --est: calc(1430px - 43.0vw); }
+  #graduate { --est: calc(3993px - 290.3vw); }
+  #status { --est: calc(4248px - 494.6vw); }
+  .site-footer { --est: calc(527px - 27.3vw); }
+}
+
+@media (min-width: 400px) and (max-width: 640px) {
+  #team { --est: calc(3146px - 81.6vw + 6.6svh); }
+  #delivery { --est: calc(2074px + 666.6vw); --est-scene: calc(1290px + 270.4vw + 340.0svh); }
+  #screens { --est: calc(2491px - 38.6vw); }
+  #start { --est: calc(1580px - 83.7vw); }
+  #graduate { --est: calc(2989px - 44.6vw); }
+  #status { --est: calc(2800px - 146.5vw); }
+  .site-footer { --est: calc(524px - 23.3vw); }
+}
+
+@media (min-width: 641px) and (max-width: 700px) {
+  #team { --est: calc(2391px + 17.1vw + 18.4svh); }
+  #delivery { --est: calc(21922px - 2468.2vw); --est-scene: calc(1240px + 277.9vw + 340.0svh); }
+  #screens { --est: calc(2942px - 110.3vw); }
+  #start { --est: calc(983px + 8.8vw); }
+  #graduate { --est: calc(2109px + 39.6vw); }
+  #status { --est: calc(2923px - 161.9vw); }
+  .site-footer { --est: calc(679px - 45.3vw); }
+}
+
+@media (min-width: 701px) and (max-width: 899px) {
+  #team { --est: calc(2789px - 34.4vw + 15.5svh); }
+  #delivery { --est: calc(3763px + 124.4vw); --est-scene: calc(833px + 105.7vw + 340.0svh); }
+  #screens { --est: calc(1594px + 29.0vw); }
+  #start { --est: calc(1069px - 3.5vw); }
+  #graduate { --est: calc(1954px + 61.2vw + 1.3svh); }
+  #status { --est: calc(2054px - 38.1vw); }
+  .site-footer { --est: calc(301px + 9.8vw); }
+}
+
+@media (min-width: 900px) and (max-width: 1022px) {
+  #team { --est: calc(2063px + 68.9vw); }
+  #delivery { --est: 4784px; --est-scene: calc(1062px + 70.1vw + 340.0svh); }
+  #screens { --est: calc(1320px + 57.4vw); }
+  #start { --est: calc(915px + 8.3vw); }
+  #graduate { --est: calc(2023px + 42.5vw + 10.9svh); }
+  #status { --est: calc(1582px - 0.9vw); }
+  .site-footer { --est: calc(300px + 9.8vw); }
+}
+
+@media (min-width: 1023px) and (max-width: 1099px) {
+  #team { --est: calc(1076px + 162.0vw); }
+  #delivery { --est: calc(4049px + 24.7vw); --est-scene: calc(867px + 30.5vw + 340.0svh); }
+  #screens { --est: calc(1045px + 84.6vw); }
+  #start { --est: calc(773px + 22.2vw); }
+  #graduate { --est: calc(1898px + 45.5vw + 21.5svh); }
+  #status { --est: calc(1356px + 21.4vw); }
+  .site-footer { --est: calc(236px + 16.0vw); }
+}
+
+@media (min-width: 1100px) and (max-width: 1799px) {
+  #team { --est: calc(2392px - 21.1vw); }
+  #delivery { --est: calc(1241px + 112.1vw); --est-scene: calc(798px + 24.3vw + 340.0svh); }
+  #screens { --est: calc(1757px + 0.8vw); }
+  #start { --est: calc(785px + 21.2vw); }
+  #graduate { --est: calc(1223px + 30.8vw + 7.7svh); }
+  #status { --est: calc(1550px - 11.4vw); }
+  .site-footer { --est: calc(238px + 15.9vw); }
+}
+
+@media (min-width: 1800px) and (max-width: 2199px) {
+  #team { --est: calc(1766px + 15.8vw); }
+  #delivery { --est: calc(3094px + 7.3vw); --est-scene: calc(1033px + 11.7vw + 340.0svh); }
+  #screens { --est: calc(1570px + 11.9vw); }
+  #start { --est: calc(919px + 13.6vw); }
+  #graduate { --est: calc(1467px + 9.8vw + 20.4svh); }
+  #status { --est: calc(1170px + 10.4vw); }
+  .site-footer { --est: calc(296px + 12.7vw); }
+}
+
+@media (min-width: 2200px) {
+  #team { --est: calc(2030px + 17.3vw); }
+  #delivery { --est: calc(2929px + 20.8vw); --est-scene: calc(1146px + 12.3vw + 340.0svh); }
+  #screens { --est: calc(1683px + 18.0vw); }
+  #start { --est: calc(1034px + 13.6vw); }
+  #graduate { --est: calc(1594px + 10.5vw + 21.7svh); }
+  #status { --est: calc(1295px + 16.2vw); }
+  .site-footer { --est: calc(372px + 11.0vw); }
 }
 
 /*

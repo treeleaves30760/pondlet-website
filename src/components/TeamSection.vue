@@ -135,30 +135,30 @@ const describe = computed(() => {
 
         <!-- The track is the pond's column above the file; the drawing is pinned inside it only, so the pin ends where the file begins. -->
         <div class="drawn-track">
-        <div class="drawn">
-          <div class="mini-pond">
-            <Pond
-              :key="current"
-              :uid="`team-${current}`"
-              :team="team"
-              :states="{}"
-              still
-              :show-states="false"
-              :highlight="highlight"
-              :title="`${t.team.formation}: ${current}`"
-              :description="describe"
-              :words="{ you: t.pond.you, topAgent: t.pond.topAgent, states: t.pond.states }"
-              :seed="current.length * 3 + 1"
-            />
+          <div class="drawn">
+            <div class="mini-pond">
+              <Pond
+                :key="current"
+                :uid="`team-${current}`"
+                :team="team"
+                :states="{}"
+                still
+                :show-states="false"
+                :highlight="highlight"
+                :title="`${t.team.formation}: ${current}`"
+                :description="describe"
+                :words="{ you: t.pond.you, topAgent: t.pond.topAgent, states: t.pond.states }"
+                :seed="current.length * 3 + 1"
+              />
+            </div>
+            <p class="note">{{ t.team.formationNote }}</p>
+            <ul class="legend">
+              <li v-for="program in programs" :key="program" :class="`legend-${program}`">
+                <span class="swatch" aria-hidden="true" />
+                {{ t.team.legend[program as keyof typeof t.team.legend] ?? program }}
+              </li>
+            </ul>
           </div>
-          <p class="note">{{ t.team.formationNote }}</p>
-          <ul class="legend">
-            <li v-for="program in programs" :key="program" :class="`legend-${program}`">
-              <span class="swatch" aria-hidden="true" />
-              {{ t.team.legend[program as keyof typeof t.team.legend] ?? program }}
-            </li>
-          </ul>
-        </div>
         </div>
 
         <div class="terms">
@@ -425,7 +425,7 @@ const describe = computed(() => {
   grid-area: file;
 }
 
-/* Below 1100 px the track is not a box: the drawing takes its place in the panel's grid. */
+/* Between 821 and 1099 px the track is not a box: the drawing takes its place in the panel's grid. */
 .drawn-track {
   display: contents;
 }
@@ -628,6 +628,45 @@ const describe = computed(() => {
     display: block;
     max-height: 36vh;
     margin-inline: auto;
+  }
+
+  /*
+   * The pinned drawing is held inside its track, which runs from the pond's row to the end of the
+   * words (a subgrid of the panel's rows), so it lets go where the file begins instead of riding
+   * over the listing. Its caption and legend sit under it; they used to fall below the file.
+   */
+  @supports (grid-template-rows: subgrid) {
+    .panel {
+      grid-template-areas:
+        'summary'
+        'pond'
+        'note'
+        'legend'
+        'terms'
+        'aside'
+        'file';
+    }
+
+    .drawn-track {
+      display: grid;
+      grid-row: 2 / 7;
+      grid-column: 1;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.8rem;
+    }
+
+    .mini-pond {
+      grid-area: 1 / 1;
+    }
+
+    .drawn > .note {
+      grid-area: 2 / 1;
+    }
+
+    .drawn > .legend {
+      grid-area: 3 / 1;
+    }
   }
 
   .terms ul {
