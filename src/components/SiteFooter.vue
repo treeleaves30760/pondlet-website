@@ -5,6 +5,7 @@
  * about the stand-ins is in the Status section, with the rest of what was and was not tried.)
  */
 import KoiMark from './KoiMark.vue'
+import Shore from './Shore.vue'
 import KoiArt from '@/pond/KoiArt.vue'
 import { stillKoi } from '@/pond/still'
 import { site } from '@/content/site'
@@ -17,9 +18,7 @@ const koi = stillKoi(16, 'kohaku', 0.4)
 
 <template>
   <footer class="site-footer">
-    <svg class="shore-line" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path fill="#0e3330" d="M0 60V34C120 20 240 44 360 32S600 14 720 30S960 46 1080 28S1180 22 1200 26V60Z" />
-    </svg>
+    <Shore class="shore-line" />
     <div class="water">
       <svg class="crossing" viewBox="0 0 640 120" aria-hidden="true" focusable="false">
         <g fill="none" stroke="rgb(214 236 228 / 0.22)" stroke-width="1.5">
@@ -64,11 +63,9 @@ const koi = stillKoi(16, 'kohaku', 0.4)
   color-scheme: dark;
 }
 
+/* The bank and its stones, over the top of the water (the same shore as every water's edge). */
 .shore-line {
-  display: block;
-  width: 100%;
-  height: 48px;
-  margin-bottom: -1px;
+  background: #0e3330;
 }
 
 .water {
@@ -125,7 +122,7 @@ const koi = stillKoi(16, 'kohaku', 0.4)
 .word {
   font-family: 'Recursive Pond', 'Recursive Fallback', system-ui, sans-serif;
   font-weight: 700;
-  font-size: 1.6rem;
+  font-size: var(--step-2);
   font-variation-settings: 'CASL' 1;
 }
 

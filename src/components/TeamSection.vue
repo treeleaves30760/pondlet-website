@@ -163,7 +163,7 @@ const describe = computed(() => {
             <h3>{{ t.team.termsTitle }}</h3>
             <p class="tour">{{ t.team.tour }}</p>
           </div>
-          <ul>
+          <ul class="rise">
             <li v-for="term in t.team.terms" :key="term.id" :class="{ current: lit === term.id }">
               <!-- Pressed means pinned; the tour and pointing light the item (li.current), not the button. -->
               <button
@@ -323,7 +323,7 @@ const describe = computed(() => {
 
 .summary {
   grid-area: summary;
-  font-size: var(--step-1);
+  font-size: var(--step-0);
   max-width: 44em;
 }
 
@@ -391,7 +391,7 @@ const describe = computed(() => {
 }
 
 .term-name {
-  font-size: var(--step-1);
+  font-size: var(--step-0);
   font-weight: 650;
   font-variation-settings: 'CASL' 1;
 }
@@ -499,6 +499,71 @@ const describe = computed(() => {
   flex-wrap: wrap;
   gap: 0.3rem 1.2rem;
   font-size: var(--step--1);
+}
+
+/*
+ * From 1100 px the section opens as one picture: the heading, the teams, the summary and the five
+ * words in a column on the left, and the pond beside them from the top of the section, held in
+ * view while the words scroll (each word lights its place in it). The panel shares the section's
+ * grid (subgrid), so its parts sit beside the heading; the file runs across the width below.
+ */
+@media (min-width: 1100px) {
+  @supports (grid-template-rows: subgrid) {
+    .wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      grid-template-rows: repeat(5, auto) 1fr auto;
+      gap: var(--space-3) var(--space-4);
+    }
+
+    .section-head {
+      grid-area: 1 / 1;
+      margin-bottom: 0;
+    }
+
+    .tabs {
+      grid-area: 2 / 1;
+      margin: 0;
+    }
+
+    .panel {
+      grid-area: 1 / 1 / 8 / 3;
+      grid-template: subgrid / subgrid;
+      pointer-events: none;
+    }
+
+    .panel > * {
+      pointer-events: auto;
+    }
+
+    .summary {
+      grid-area: 3 / 1;
+    }
+
+    .terms {
+      grid-area: 4 / 1;
+    }
+
+    .aside {
+      grid-area: 5 / 1;
+    }
+
+    .drawn {
+      grid-area: 1 / 2 / 7 / 3;
+      align-self: start;
+      position: sticky;
+      top: 4.5rem;
+    }
+
+    .mini-pond :deep(svg) {
+      max-height: calc(100svh - 10rem);
+      margin-inline: auto;
+    }
+
+    .file-area {
+      grid-area: 7 / 1 / 8 / 3;
+    }
+  }
 }
 
 @media (max-width: 1099px) {

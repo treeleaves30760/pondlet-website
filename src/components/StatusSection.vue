@@ -13,40 +13,40 @@ const { t } = useI18n()
         <h2 id="status-title">{{ t.status.title }}</h2>
         <RichText :text="t.status.lede" />
       </div>
-      <!-- Two columns of about the same height: what was tried and what is built; what is not yet, and what it will not be. -->
+      <!--
+        What was tried with a real agent CLI across the width, its three parts side by side; then
+        what is built beside what is not yet (lists of about the same length); then what it will
+        not be, across the width.
+      -->
+      <div class="tried">
+        <h3>{{ t.status.triedTitle }}</h3>
+        <!-- Three short parts, each with its own small label: what ran, what has not been seen, the rule about Enter. -->
+        <dl class="tried-parts rise">
+          <div v-for="part in t.status.tried" :key="part.label" class="part">
+            <dt>{{ part.label }}</dt>
+            <RichText tag="dd" :text="part.text" />
+          </div>
+        </dl>
+      </div>
       <div class="cols">
-        <div class="stack">
-          <div class="tried">
-            <h3>{{ t.status.triedTitle }}</h3>
-            <!-- Three short parts, each with its own small label: what ran, what has not been seen, the rule about Enter. -->
-            <dl class="tried-parts">
-              <div v-for="part in t.status.tried" :key="part.label" class="part">
-                <dt>{{ part.label }}</dt>
-                <RichText tag="dd" :text="part.text" />
-              </div>
-            </dl>
-          </div>
-          <div class="col built">
-            <h3>{{ t.status.builtTitle }}</h3>
-            <ul>
-              <li v-for="item in t.status.built" :key="item"><RichText tag="span" :text="item" /></li>
-            </ul>
-          </div>
+        <div class="col built">
+          <h3>{{ t.status.builtTitle }}</h3>
+          <ul class="rise">
+            <li v-for="item in t.status.built" :key="item"><RichText tag="span" :text="item" /></li>
+          </ul>
         </div>
-        <div class="stack">
-          <div class="col not-yet">
-            <h3>{{ t.status.notYetTitle }}</h3>
-            <ul>
-              <li v-for="item in t.status.notYet" :key="item"><RichText tag="span" :text="item" /></li>
-            </ul>
-          </div>
-          <div class="col never">
-            <h3>{{ t.status.notTitle }}</h3>
-            <ul>
-              <li v-for="item in t.status.not" :key="item"><RichText tag="span" :text="item" /></li>
-            </ul>
-            <p class="more"><a :href="site.roadmap">{{ t.status.roadmap }}</a></p>
-          </div>
+        <div class="col not-yet">
+          <h3>{{ t.status.notYetTitle }}</h3>
+          <ul class="rise">
+            <li v-for="item in t.status.notYet" :key="item"><RichText tag="span" :text="item" /></li>
+          </ul>
+        </div>
+        <div class="col never">
+          <h3>{{ t.status.notTitle }}</h3>
+          <ul class="rise">
+            <li v-for="item in t.status.not" :key="item"><RichText tag="span" :text="item" /></li>
+          </ul>
+          <p class="more"><a :href="site.roadmap">{{ t.status.roadmap }}</a></p>
         </div>
       </div>
       <!-- The page's one footnote: what the stand-ins are (the hero's caption points here). -->
@@ -75,6 +75,7 @@ const { t } = useI18n()
 .tried {
   display: grid;
   gap: 0.8rem;
+  margin-bottom: var(--space-4);
   padding: var(--space-3);
   border: 1px solid var(--line);
   border-left: 4px solid var(--teal);
@@ -83,7 +84,7 @@ const { t } = useI18n()
 }
 
 .tried h3 {
-  font-size: var(--step-1);
+  font-size: var(--step-0);
 }
 
 .tried-parts {
@@ -95,11 +96,25 @@ const { t } = useI18n()
 .part {
   display: grid;
   gap: 0.2rem;
+  align-content: start;
 }
 
 .part + .part {
   padding-top: 1rem;
   border-top: 1px solid var(--line);
+}
+
+/* From 1100 px the three parts stand side by side, each under its rule. */
+@media (min-width: 1100px) {
+  .tried-parts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .part + .part {
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 
 .part dt {
@@ -118,18 +133,24 @@ const { t } = useI18n()
 
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 
-.stack {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
+/* What it will not be: across the width, its three items in a row. */
+.never {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1100px) {
+  .never ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
 }
 
 .col h3 {
-  font-size: var(--step-1);
+  font-size: var(--step-0);
   padding-bottom: 0.8rem;
   margin-bottom: 1rem;
   border-bottom: 2px solid var(--ink);
@@ -188,9 +209,8 @@ li::before {
   margin-top: 1.2rem;
 }
 
-@media (max-width: 1099px) {
-  .cols,
-  .stack {
+@media (max-width: 899px) {
+  .cols {
     grid-template-columns: 1fr;
     gap: var(--space-3);
   }

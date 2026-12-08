@@ -144,6 +144,7 @@ export const zhTW: Messages = {
   delivery: {
     title: '它替你打字，\u200b而且挑對時機',
     lede: 'agent CLI 只有一個入口：它的 prompt（輸入列）。所以 pondlet 用打字的方式傳話，而且 agent 正在工作、或正等著你回覆時，一個字都不會打進去。',
+    quiet: { value: '800 毫秒', text: '的安靜之後，pondlet 才會打字：agent 已回報自己閒置，終端機也安靜了這麼久。' },
     steps: [
       { title: '等待', text: 'agent 回報自己已閒置，終端機已經安靜 800 毫秒，而且之後沒有人打過字。既沒有 hook、也沒有 OSC 狀態訊號的 agent，除非團隊檔寫明 `deliver = "unconfirmed"`，否則不會收到任何打字傳送。' },
       { title: '合併', text: '所有待送的訊息合併成一則，每段都有標頭，註明來自哪裡。' },
@@ -248,6 +249,7 @@ export const zhTW: Messages = {
     fromLabel: 'pondlet.toml',
     toLabel: 'terrariums/review-team/terrarium.yaml',
     mapTitle: '檔案怎麼變成 terrarium',
+    morePairs: (n: number) => `其餘 ${n} 組對照`,
     map: [
       { id: 'root', title: 'top agent 變成 root' },
       { id: 'creature', title: '每個 agent 變成一個 creature' },

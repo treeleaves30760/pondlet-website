@@ -179,6 +179,12 @@ button {
 /* A section's opening: the heading and its lede, set in a measure. */
 .section {
   padding-block: var(--space-5) 0;
+  /*
+   * Nothing drawn in a section reaches past the screen's sides (the heading's ripple grows to
+   * three times its size; content-visibility clips it, but not when the page names a place).
+   * `clip` makes no scroll container, so the pinned pond and scene still stick.
+   */
+  overflow-x: clip;
 }
 
 /*
@@ -233,6 +239,91 @@ html:has(:target) :is(.section, .site-footer) {
       animation-timeline: view();
       animation-range: entry 10% cover 45%;
     }
+  }
+}
+
+/*
+ * The ornament says something of its section, in the same drawing: the team's koi; a working koi
+ * with its wake (delivery); a koi looking out of a screen (screens); a koi among stepping stones
+ * (try it); a koi's empty outline in a glass case (graduate); a koi resting by a ginkgo leaf, the
+ * pond's "done" (status). The three that are scenes rise into place instead of crossing the line,
+ * and have no ripple at its end.
+ */
+#delivery .section-head::before {
+  background-image: url('/koi-wake.svg');
+}
+
+#screens .section-head::before {
+  background-image: url('/koi-screen.svg');
+}
+
+#start .section-head::before {
+  background-image: url('/koi-stones.svg');
+}
+
+#graduate .section-head::before {
+  background-image: url('/koi-glass.svg');
+}
+
+#status .section-head::before {
+  background-image: url('/koi-leaf.svg');
+}
+
+:is(#screens, #start, #graduate) .section-head::before {
+  animation-name: opener-rise;
+}
+
+:is(#screens, #start, #graduate) .section-head::after {
+  display: none;
+}
+
+@keyframes opener-rise {
+  from {
+    background-position: 0 160%;
+    opacity: 0;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    background-position: 0 50%;
+  }
+}
+
+/*
+ * Entrances for what never hydrates, and the rest: the children of a `.rise` come up into place
+ * one after another as they enter the screen (scroll-driven, so it costs no script; opacity and
+ * transform only, so nothing moves the layout). Without scroll-driven animation, or with motion
+ * reduced, they are simply there.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise > * {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--i, 0) * 9%) entry calc(70% + var(--i, 0) * 9%);
+    }
+
+    .rise > :nth-child(2) {
+      --i: 1;
+    }
+
+    .rise > :nth-child(3) {
+      --i: 2;
+    }
+
+    .rise > :nth-child(n + 4) {
+      --i: 3;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1.2rem;
   }
 }
 
@@ -313,7 +404,7 @@ html:has(:target) :is(.section, .site-footer) {
 }
 
 .section-head p {
-  font-size: var(--step-1);
+  font-size: var(--step-0);
   color: var(--ink-2);
   max-width: 46em;
   line-height: 1.5;

@@ -8,6 +8,7 @@
  * under another. Under the picture, the words for each.
  */
 import RichText from './RichText.vue'
+import Shore from './Shore.vue'
 import TermText from './TermText.vue'
 import { capture } from '@/content/captures'
 import { site } from '@/content/site'
@@ -32,19 +33,27 @@ const views = ['dark', 'light', 'phone', 'dashboard', 'tui'] as const
 <template>
   <section id="screens" class="section screens" aria-labelledby="screens-title">
     <div class="wrap">
-      <div class="section-head">
-        <h2 id="screens-title">{{ t.screens.title }}</h2>
-        <RichText :text="t.screens.lede" />
-      </div>
-
-      <div class="viewer">
-        <fieldset class="picks">
+      <!-- The opening: the heading, and beside it the choice of screen. -->
+      <div class="opening">
+        <div class="section-head">
+          <h2 id="screens-title">{{ t.screens.title }}</h2>
+          <RichText :text="t.screens.lede" />
+        </div>
+        <fieldset class="picks rise">
           <legend class="visually-hidden">{{ t.screens.viewsLabel }}</legend>
           <template v-for="(v, i) in views" :key="v">
             <input :id="`view-${v}`" class="pick-input visually-hidden" type="radio" name="screens-view" :value="v" :checked="i === 0" />
             <label :for="`view-${v}`" class="pick" :class="`pick-${v}`">{{ t.screens.views[v] }}</label>
           </template>
         </fieldset>
+      </div>
+
+      <!-- The screen stands in a stretch of water that crosses the page, with its banks. -->
+      <div class="viewer">
+        <div class="band" aria-hidden="true">
+          <Shore />
+          <Shore flip />
+        </div>
 
         <!-- The page, dark: the section's picture. On a phone the phone-sized capture stands in for it. -->
         <figure class="view view-dark">
@@ -127,7 +136,7 @@ const views = ['dark', 'light', 'phone', 'dashboard', 'tui'] as const
       </div>
 
       <!-- The words for the two views and for layouts and mods, under the picture. -->
-      <div class="parts">
+      <div class="parts rise">
         <div class="part">
           <h3><code>{{ t.screens.pageTitle }}</code></h3>
           <RichText :text="t.screens.pageText" />
@@ -173,6 +182,61 @@ const views = ['dark', 'light', 'phone', 'dashboard', 'tui'] as const
   border: 0;
 }
 
+/* From 1100 px the choice stands beside the heading, a column of five, level with the lede. */
+@media (min-width: 1100px) {
+  .opening {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .opening .section-head,
+  .picks {
+    margin: 0;
+  }
+
+  .picks {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 16rem;
+  }
+}
+
+/*
+ * The water: from a little above the screen's middle to below its caption, from edge to edge of
+ * the page, with a bank and its stones at each end. The screen stands in it.
+ */
+/* The section follows the water's far bank: the heading sits about 7rem under the waterline. */
+.screens {
+  overflow-x: clip;
+  padding-top: var(--space-2);
+}
+
+.viewer {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: calc(max(64px, 6.25vw) - 1rem);
+}
+
+.band {
+  position: absolute;
+  z-index: -1;
+  inset: 32% calc(50% - 50vw) 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(40% 70% at 75% 60%, rgb(74 148 136 / 0.35), rgb(74 148 136 / 0) 70%),
+    linear-gradient(180deg, #0f3a36, #0b2c29);
+}
+
+.viewer .stand-in {
+  position: relative;
+  color: #c9dcd5;
+}
+
 .pick {
   display: inline-flex;
   align-items: center;
@@ -211,20 +275,20 @@ const views = ['dark', 'light', 'phone', 'dashboard', 'tui'] as const
     display: none;
   }
 
-  .viewer:has(#view-dark:checked) .view-dark,
-  .viewer:has(#view-light:checked) .view-light,
-  .viewer:has(#view-phone:checked) .view-phone,
-  .viewer:has(#view-dashboard:checked) .view-dashboard,
-  .viewer:has(#view-tui:checked) .view-tui {
+  .screens:has(#view-dark:checked) .view-dark,
+  .screens:has(#view-light:checked) .view-light,
+  .screens:has(#view-phone:checked) .view-phone,
+  .screens:has(#view-dashboard:checked) .view-dashboard,
+  .screens:has(#view-tui:checked) .view-tui {
     display: block;
   }
 
   @media (max-width: 700px) {
-    .viewer:has(#view-dark:checked) .view-dark {
+    .screens:has(#view-dark:checked) .view-dark {
       display: none;
     }
 
-    .viewer:has(#view-dark:checked) .view-phone {
+    .screens:has(#view-dark:checked) .view-phone {
       display: block;
     }
   }
@@ -365,7 +429,7 @@ const views = ['dark', 'light', 'phone', 'dashboard', 'tui'] as const
 }
 
 .part h3 {
-  font-size: var(--step-1);
+  font-size: var(--step-0);
   color: var(--ink);
 }
 

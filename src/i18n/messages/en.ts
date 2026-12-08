@@ -145,6 +145,8 @@ export const en = {
   delivery: {
     title: 'It types for you, at the right moment',
     lede: 'An agent CLI has one way in, its prompt, so pondlet delivers by typing. Never while the agent is working or waiting on you.',
+    /** The section's figure: the quiet pondlet waits for before it types (the Wait beat, below). */
+    quiet: { value: '800 ms', text: 'of quiet before pondlet types: the agent has said it is idle, and its terminal has printed nothing for that long.' },
     steps: [
       { title: 'Wait', text: 'The agent said it is idle, its terminal has been quiet for 800 ms, and nothing has been typed since. An agent with neither hooks nor an OSC state signal gets nothing typed unless its team file says `deliver = "unconfirmed"`.' },
       { title: 'Gather', text: 'Everything waiting becomes one message, each part under a header saying where it came from.' },
@@ -252,6 +254,7 @@ export const en = {
     fromLabel: 'pondlet.toml',
     toLabel: 'terrariums/review-team/terrarium.yaml',
     mapTitle: 'How the file becomes a terrarium',
+    morePairs: (n: number) => `The other ${n} pairs`,
     map: [
       { id: 'root', title: 'The top agent becomes the root' },
       { id: 'creature', title: 'Each agent becomes a creature' },

@@ -13,6 +13,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import RichText from './RichText.vue'
 import DeliveryFrame from './DeliveryFrame.vue'
+import Shore from './Shore.vue'
 import KoiArt from '@/pond/KoiArt.vue'
 import { site } from '@/content/site'
 import { ginkgoLeaf, ring, type Point } from '@/pond/geometry'
@@ -162,11 +163,19 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="delivery" class="section delivery" aria-labelledby="delivery-title">
-    <div class="wrap">
+    <!-- The water's two banks, drawn: the ground and its stones over the water's top and bottom. -->
+    <Shore class="edge edge-top" />
+    <Shore flip class="edge edge-bottom" />
+    <!-- The opening: the heading on the left; on the right the figure the whole rule turns on. -->
+    <div class="wrap intro">
       <div class="section-head">
         <h2 id="delivery-title">{{ t.delivery.title }}</h2>
         <RichText :text="t.delivery.lede" />
       </div>
+      <p class="quiet">
+        <span class="figure">{{ t.delivery.quiet.value }}</span>
+        <span class="figure-text">{{ t.delivery.quiet.text }}</span>
+      </p>
     </div>
 
     <div ref="track" class="scene-track">
@@ -264,19 +273,98 @@ onBeforeUnmount(() => {
   --surface: rgb(6 26 24 / 0.6);
 
   /*
-   * The water begins one space below the team section, and its edge is a shore, not a line:
-   * the page's ground runs into the water over the first 7rem (a gradient from --bg), so there
-   * is no hard seam and no band of empty colour above the opener.
+   * The water begins one space below the team section, and its edges are shores: the ground's
+   * bank with its stones lies over the water's top and bottom (Shore.vue), as at the footer.
    */
+  position: relative;
   margin-top: var(--space-4);
-  padding-block: calc(var(--space-4) + 2rem) calc(var(--space-5) + 2rem);
+  padding-block: calc(max(64px, 6.25vw) + var(--space-3)) calc(var(--space-5) + max(64px, 6.25vw));
   color: var(--ink);
   color-scheme: dark;
   background:
-    linear-gradient(180deg, var(--bg) 0, rgb(15 58 54 / 0) 7rem),
-    linear-gradient(0deg, var(--bg) 0, rgb(11 44 41 / 0) 7rem),
     radial-gradient(60% 40% at 70% 20%, #1d5a53 0%, rgb(29 90 83 / 0) 70%),
     linear-gradient(180deg, #0f3a36 0%, #0b2c29 100%);
+}
+
+.edge {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.edge-bottom {
+  top: auto;
+  bottom: 0;
+}
+
+/*
+ * The opening's right half: 800 ms, set large on the water, inside the ring of quiet that closes
+ * in the scene below. It draws itself in as the section arrives (scroll-driven; static without).
+ */
+.quiet {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+  margin-bottom: var(--space-3);
+}
+
+/*
+ * The ring is the figure's own box, an ellipse: the padding keeps every corner of the digits
+ * inside it, and the sentence starts below it.
+ */
+.figure {
+  position: relative;
+  padding: 0.3em 0.55em;
+  font-size: clamp(3rem, 1.2rem + 5.4vw, 8.5rem);
+  font-weight: 800;
+  font-variation-settings: 'CASL' 1, 'MONO' 0;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.figure::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(159 220 207 / 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.figure-text {
+  max-width: 24rem;
+  color: var(--ink-2);
+}
+
+@media (min-width: 900px) {
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: var(--space-5);
+  }
+
+  .quiet {
+    margin: 0 0 var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .figure::after {
+      animation: quiet-ring linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 50%;
+    }
+  }
+}
+
+@keyframes quiet-ring {
+  from {
+    scale: 1.5;
+    opacity: 0;
+  }
 }
 
 /*
@@ -378,6 +466,11 @@ onBeforeUnmount(() => {
     top: 3.75rem;
     height: calc(100svh - 3.75rem);
     overflow: hidden;
+    /*
+     * The scene's own water fades in from the section's over its first 4rem, so the opening's
+     * water runs on into it with no band (a background matter: nothing in the scene moves).
+     */
+    mask-image: linear-gradient(180deg, transparent 0, #000 4rem);
   }
 
   .scene-live {
@@ -398,8 +491,7 @@ onBeforeUnmount(() => {
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(90deg, rgb(7 30 28 / 0.92) 0, rgb(7 30 28 / 0.7) 26%, rgb(7 30 28 / 0) 50%),
-      linear-gradient(180deg, rgb(7 30 28 / 0.55) 0, rgb(7 30 28 / 0) 12%);
+      linear-gradient(90deg, rgb(7 30 28 / 0.92) 0, rgb(7 30 28 / 0.7) 26%, rgb(7 30 28 / 0) 50%);
   }
 
   /*
@@ -533,7 +625,7 @@ onBeforeUnmount(() => {
     }
 
     .scene-live::after {
-      background: linear-gradient(180deg, rgb(7 30 28 / 0.5) 0, rgb(7 30 28 / 0) 14%);
+      background: none;
     }
 
     .scene-ui {
