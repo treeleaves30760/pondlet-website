@@ -6,6 +6,7 @@
 import recursiveUrl from './assets/fonts/recursive.woff2?url'
 import notoFirstUrl from './assets/fonts/noto-tc-400-first.woff2?url'
 import notoBoldFirstUrl from './assets/fonts/noto-tc-700-first.woff2?url'
+import headlineUrl from './assets/fonts/gensen-rounded-heavy-headline.woff2?url'
 import type { Locale } from './i18n/locales'
 
 const preload = (href: string) => ({
@@ -17,10 +18,11 @@ const preload = (href: string) => ({
 })
 
 /**
- * The Chinese page preloads the two small files that hold the first screen's characters (the
- * headline is bold, the lede regular; about 24 KB each). The rest of the Chinese text comes
- * from the `-rest` files, fetched when a section that needs them is laid out.
+ * The Chinese page preloads its headline's own face (3.7 KB, the headline's characters only) and
+ * the two small files that hold the rest of the first screen's characters (bold and regular;
+ * about 24 KB each). The rest of the Chinese text comes from the `-rest` files, fetched when a
+ * section that needs them is laid out.
  */
 export function fontPreloads(locale: Locale) {
-  return locale === 'en' ? [preload(recursiveUrl)] : [preload(recursiveUrl), preload(notoBoldFirstUrl), preload(notoFirstUrl)]
+  return locale === 'en' ? [preload(recursiveUrl)] : [preload(recursiveUrl), preload(headlineUrl), preload(notoBoldFirstUrl), preload(notoFirstUrl)]
 }
