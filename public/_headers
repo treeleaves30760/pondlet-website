@@ -1,5 +1,8 @@
+# connect-src is 'self', not 'none': Lighthouse fetches /robots.txt from inside the page, and
+# 'none' blocked that fetch ("robots.txt is not valid ... CSP violation", SEO 92). 'self' lets the
+# page's own scripts (script-src 'self') request this origin only; the page makes no such request.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
   Cross-Origin-Opener-Policy: same-origin
   X-Content-Type-Options: nosniff
