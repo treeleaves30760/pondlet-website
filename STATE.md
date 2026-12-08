@@ -1,10 +1,100 @@
 # pondlet-website — handover state
 
-Date: 2026-12-08. Built, given an outside design review four times (round 3, the scores of round 5,
-round 7, the fourth review before round 12), and reworked after each. Internal review evidence is
-kept in `review/` (git-ignored: `npm run shots` makes it again). Deployed from `main` to
-`https://pondlet-website.pages.dev`; the custom domain is not attached. Captures and facts are
-from pondlet at c6a3950.
+Date: 2026-12-08. Built, given an outside design review five times (round 3, the scores of round 5,
+round 7, the fourth review before round 12, the fifth before round 13), and reworked after each.
+Internal review evidence is kept in `review/` (git-ignored: `npm run shots` makes it again).
+Deployed from `main` to `https://pondlet-website.pages.dev` (round 12, `0deb2e4`, is live; round 13
+is on `wp/round-13`, not merged); the custom domain is not attached. Captures are from pondlet at
+648091a (round 13); the claims in the copy were checked against pondlet's docs at c6a3950.
+
+## Round 13 (2026-12-08, branch wp/round-13): the fifth review
+
+The fifth review scored the deployed round 12 at 6.71 (design 6.4, usability 6.9, creativity 7.2,
+content 6.4): over the Honorable Mention line for the first time, "the art direction is carried in
+about 40 % of the page". Evidence: `review/round-13/` (git-ignored).
+
+1. **Recapture in a neutral folder.** Every output and every screenshot of pondlet's page was
+   taken again from pondlet 648091a, pondlet's `main` at the end of the round (taken first from
+   767b87f; the two differ only in times, pids, ids and ages), built into a scratch target
+   (`-j 4`), stand-in agents only,
+   the teams in `C:\work` (made for the capture, removed after it), config and outputs in a
+   scratch folder. `capture.ps1` refuses a root that exists; `finish.ps1` captures `down` and
+   `serve stop` and checks by pid that the daemon and agents are gone. In substance the output is
+   unchanged; the run took four seconds instead of three, and the hero's caption says so. The
+   private-string tests now refuse `pondlet-website`, `all-code-program`, `\.demo\` and a drive's
+   `\Github\`.
+2. **The first screen.** The panel (caption and controls included) ends 53 px above the fold at
+   1440×900, 1366×768 and 1280×720 and 56 px at 1920×1080, in both languages (before: 13 / −18 px
+   at 1440, −101 to −142 px on the shorter screens): headline and lede scale with the height too,
+   the transcript is a whole number of lines (9; 10 from 1000 px tall; 6 below 820) that snaps by
+   line and wraps long lines with a hanging indent. `npm run test:screen` (Chrome against `dist/`,
+   also in CI) holds it, with the 768 buttons above the fold and nothing past the screen's edge.
+   768: headline, lede, buttons, then the pond. Nothing moves after it arrives: the panel fades in
+   where it stands (it slid 22 px), its width no longer follows the chapters' words (a late font
+   changed its height), the theme control is a switch named "Dark theme" (`aria-pressed`, a sun or
+   moon by CSS from the first paint) whose width never changes, and the header's right group keeps
+   one width. Cold throttled load at 1440: panel and nav still from the first styled frame (nav
+   1.2 px at the English font swap). "you" is a plate on the bank: "you are here" with a ring.
+   The light theme leaves the water dark on purpose: the hero, Delivery and the footer are the
+   pond, and the pond is the same at night and by day; the ground and its sections follow the
+   theme.
+3. **Choreography: no overlaps** (the ceiling of rounds 10-12 is reversed). A fish, its tag and
+   its leader move as one unit and units are kept apart whole; working fish swim figure-of-eight
+   laps fitted to the open water at each size; resting fish drift near their places; right of way
+   blocked > working > the rest, with a second's look-ahead; tags prefer a cone ahead of the fish
+   and a last repair moves a tag or a fish a few units. `test/tags.test.ts`, 8 widths × 2
+   languages, every frame twice round, boxes measured in Chrome (`test/fixtures/hero-boxes.ts`):
+   fish bodies never meet (fins touch by at most 4 units), zero breaches; tags **not yet zero**:
+   50 of 92,096 frames in 5 of 16 cases (en 390 12, zh-TW 390 23, en 1280 10, en 1366 2, zh-TW
+   1920 3), each held at its level (`NOT_YET_ZERO`). In Chrome, one real loop each at 360, 768,
+   1440 and 2560 in both languages: no tag on a tag, pad or pad name, no leader across a tag, no
+   fish over a fish (round 12: fish overlapped up to 740 px² at 1440, 468 at 768). The first
+   version cost 8-13× more per frame (TBT 350-640 ms); now per frame in node 0.45 ms mean, 1.15
+   p95, 7 ms max at 1440 (round 12: 0.36 / 0.62 / 2.5). `test/choreography.test.ts` holds pace,
+   turning, the bank and nearness to place.
+4. **Below the first screen.** Every water edge is a bank (`Shore.vue`), never a gradient band.
+   Team, Screens, Try it and Graduate open with a composed full-width moment; Try it is a stream
+   with eight stepping stones. Delivery's opening has "800 ms" as its figure (the display moment
+   below the fold); Status recomposed across the width. Graduate: one pair on the page, the other
+   five behind a disclosure, labels inside the glass, the case whole under the header, "Again" by
+   the case. Heading ornaments vary by section. Ledes at body size, three sizes per section (the
+   lower half of Delivery keeps its own). Lists come up in sequence as they scroll in (CSS, off
+   under reduced motion). At 360 an anchored page no longer overflows (42 px).
+5. **Chinese headline.** Stills of both options: `review/round-13/zh-headline.png`. Built: GenSen
+   Rounded 2 TW Heavy (SIL OFL 1.1) for the Han, cut to the headline's 12 characters (3.7 KB,
+   preloaded on the Chinese page), "coding agent" in Recursive. The other option, one voice by
+   wording (寫程式助手, all in Noto 900), loses the term the rest of the page uses.
+6. **SEO 92 → 100.** The only failing audit was `robots-txt`: Lighthouse fetches it from inside the
+   page and `connect-src 'none'` blocked it. `connect-src 'self'` lets the page's own scripts
+   request this origin only. Measured locally with the CSP served: 92/92 → 100/100.
+
+Gate: lint, types, 197 unit tests (16 files), build, 35 dist tests, `npm run test:screen` held.
+Gzipped: HTML 63.2 / 68.6 KB (80); entry 72.0 KB (80; 65.6 before, the choreography); largest
+later script 9.9 KB (20); CSS 21.7 KB (24). Page height at 1440: 14,764 → 12,409 px (en), 14,778 →
+12,384 (zh); at 390: 20,058 → 17,340 (en), 19,657 → 16,943 (zh). Lighthouse phone, local gzip with
+the CSP, two runs, against round 12's build in the same minutes (load 8 %): en 92/92 (TBT 120 ms)
+against 94/94 (50 ms); zh 86/85 (240-260 ms) against 85/89 (150-280 ms); accessibility, best
+practices, SEO 100. Cold throttled load (1.6 Mbps, CPU ×4), CLS 0 at 1440 and 360 in both
+languages, except an intermittent shift at 360 zh: **0.18**, about half the runs, at 2.1-2.9 s,
+from a node covering the screen under the header that is gone from the page by the time it is
+reported (replaced, as a hydration replaces a node). Round 12's build shows the same shift (3 of 3
+runs, with the panel moving too); not diagnosed this round. Load: 4-27 % while measured.
+
+Still short of the winners (my own reading):
+
+- The tags are not at zero in five cases, and long leaders still cross other fish often (counted,
+  not asserted): on a phone the three tags stand in a column below the school, joined by long
+  lines; it reads as a diagram.
+- Delivery below its opening keeps its own type sizes, and its pinned scene is still 2.4 screens
+  of scroll.
+- The middle is now scenes, but Team and Status are still mostly text beside a picture; the page
+  is one sixth shorter, not yet a third.
+- The hero costs more main-thread time than in round 12 (TBT +70 ms en); the entry script grew by
+  6.4 KB.
+- Captures are still stand-ins; a real Codex team waits on the owner.
+- An intermittent layout shift of 0.18 on the Chinese page at 360 on a cold throttled load (also in
+  round 12), not yet diagnosed.
+- No person has used it with a keyboard in Firefox or Safari, a screen reader or a real phone.
 
 ## Round 12 (2026-12-08, branch wp/round-12): the fourth review
 
@@ -68,6 +158,15 @@ Evidence: `review/round-12/` (git-ignored).
 5. **Hero panel on desktop**: the chapters have the head to themselves, on one line each at
    1440. The controls sit under the transcript, and the transcript is ten lines in every chapter
    (stable height). The 27-line review run scrolls, the newest line in view.
+
+Landed after acceptance with two more commits: `507a8ca` (lint silent) and `0deb2e4` (the Chinese
+copy never splits a term of Latin words: "agent CLI", "coding agent" and the others in
+`LATIN_TERMS`; 3/1/1/1 splits at 360/390/768/1440 before, 0 after). Merged to `main` and deployed
+by CI run 47902719568 (verify and deploy green, delayed by GitHub's Actions outage); on the
+deployed site both pages 200 with `br`, both 404 pages 404 in their language, no console error,
+failed or other-origin request at 1440 and 390, the language switch keeps the section;
+Lighthouse phone en 97, zh 95. (Correction, round 13: `robots-txt` failed because the CSP's
+`connect-src 'none'` blocked Lighthouse's in-page fetch, on every host, not only on `pages.dev`.)
 
 Gate: lint, types, 175 unit tests (14 files), 35 dist tests. Gzipped: HTML 59.0 / 64.1 KB (80);
 entry 65.6 KB (80); largest later script 9.6 KB (20); CSS 19.5 KB (24). Lighthouse phone, local
