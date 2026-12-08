@@ -24,6 +24,32 @@ export interface Fish {
   segs: Point[]
   /** 0..1: how far it has surfaced (unknown fish stay deep). */
   depth: number
+  /**
+   * Its working lane: the middle of its laps and their size, fitted to the open water of the
+   * picture it swims in (school.ts). Without one, laps of the largest size round its home.
+   */
+  lane?: Lane
+  /** Where it is along its laps while it works (the figure's phase), undefined otherwise. */
+  lap?: number
+  /** Which side of its body its "done" leaf floats on (1 or -1; school.ts picks the open side). */
+  leafSide?: number
+}
+
+/** A figure of eight: its middle, and `r` (it is 2.8 r wide and 1.4 r tall). */
+export interface Lane {
+  x: number
+  y: number
+  r: number
+}
+
+/**
+ * The radii a fish's laps may have: no tighter than it can follow (its body bends at most
+ * MAX_BEND a joint, so it turns no tighter than about 0.6 of its length; the figure's tightest
+ * turn, at the ends of its loops, has a radius of 1.4 r), no wider than its place allows.
+ */
+export function lapRadii(plan: FishPlan): { min: number; max: number } {
+  const min = bodyLength(plan) * 0.5
+  return { min, max: Math.max(min * 1.15, 70) }
 }
 
 export function bodyLength(plan: FishPlan): number {
@@ -98,6 +124,43 @@ interface Behaviour {
   turn: number
 }
 
+/** A point of a working fish's laps, a figure of eight round `lane`, at phase `a`. */
+export function loopPoint(lane: Lane, a: number): Point {
+  return { x: lane.x + Math.sin(a) * lane.r * 1.4, y: lane.y + Math.sin(a * 2) * lane.r * 0.7 }
+}
+
+/** How fast the figure's point moves with its phase, in units a radian. */
+function loopSpeed(lane: Lane, a: number): number {
+  return Math.hypot(Math.cos(a) * lane.r * 1.4, Math.cos(a * 2) * lane.r * 1.4) || 1
+}
+
+/**
+ * Moves a working fish along its laps: its place on the figure is the nearest point ahead of where
+ * it was (or, as it starts, the nearest point of all), and it swims for a point half a body
+ * length further on. It follows the figure rather than chasing a point, so it never overshoots
+ * and its laps keep to the water they were fitted to.
+ */
+function lapTarget(fish: Fish, lane: Lane): Point {
+  const near = (a: number) => {
+    const p = loopPoint(lane, a)
+    return Math.hypot(p.x - fish.x, p.y - fish.y)
+  }
+  let best = fish.lap ?? 0
+  let bestD = Infinity
+  const from = fish.lap === undefined ? 0 : fish.lap - 0.15
+  const span = fish.lap === undefined ? Math.PI * 2 : 0.75
+  for (let i = 0; i <= 48; i += 1) {
+    const a = from + (span * i) / 48
+    const d = near(a)
+    if (d < bestD) {
+      bestD = d
+      best = a
+    }
+  }
+  fish.lap = best
+  return loopPoint(lane, best + (bodyLength(fish.plan) * 0.5) / loopSpeed(lane, best))
+}
+
 /** Where the fish wants to go now, and how fast, for its state. */
 export function behaviour(fish: Fish, state: AgentState, time: number, bank: Point, leader: Point | null): Behaviour {
   const { home, seed } = fish.plan
@@ -105,9 +168,7 @@ export function behaviour(fish: Fish, state: AgentState, time: number, bank: Poi
   switch (state) {
     case 'working': {
       // Laps of a figure of eight around its place: fast, always heading somewhere.
-      const r = 70
-      const a = time * 0.62 + s
-      return { target: { x: home.x + Math.sin(a) * r * 1.4, y: home.y + Math.sin(a * 2) * r * 0.5 }, speed: 92, turn: 3.4 }
+      return { target: lapTarget(fish, fish.lane ?? { ...home, r: lapRadii(fish.plan).max }), speed: 92, turn: 3.4 }
     }
     case 'blocked': {
       const spot = { x: bank.x + ((seed % 3) - 1) * 40, y: bank.y }
@@ -129,13 +190,24 @@ export function behaviour(fish: Fish, state: AgentState, time: number, bank: Poi
   }
 }
 
-/** One step of `dt` seconds. */
-export function step(fish: Fish, state: AgentState, time: number, dt: number, bank: Point, leader: Point | null): void {
+/**
+ * A fish's way round what is ahead of it: given the heading it wants, the heading it takes and
+ * how much of its pace it keeps (1 when the way is open). See school.ts.
+ */
+export type Avoid = (fish: Fish, want: number, target: Point) => { heading: number; pace: number }
+
+/** One step of `dt` seconds. `avoid` bends the wanted heading round what lies ahead. */
+export function step(fish: Fish, state: AgentState, time: number, dt: number, bank: Point, leader: Point | null, avoid?: Avoid): void {
+  if (state !== 'working') fish.lap = undefined
   const b = behaviour(fish, state, time, bank, leader)
   const dx = b.target.x - fish.x
   const dy = b.target.y - fish.y
   const dist = Math.hypot(dx, dy)
-  const want = Math.atan2(dy, dx)
+  const way = avoid ? avoid(fish, Math.atan2(dy, dx), b.target) : { heading: Math.atan2(dy, dx), pace: 1 }
+  const want = way.heading
+  // Far from its place (its work done somewhere else, or given way), it swims back at a calm pace.
+  if (state === 'idle' || state === 'done') b.speed = Math.max(b.speed, Math.min(45, dist * 0.35))
+  b.speed *= way.pace
   let diff = want - fish.heading
   while (diff > Math.PI) diff -= Math.PI * 2
   while (diff < -Math.PI) diff += Math.PI * 2
@@ -164,41 +236,12 @@ export function step(fish: Fish, state: AgentState, time: number, dt: number, ba
   follow(fish)
 }
 
-/**
- * Keeps the school apart: two fish never come closer than about their two half-lengths plus
- * room for a name tag, so a tag never lands on a body. A fish that has settled at the bank
- * (blocked, holding still) is not pushed; the other one gives way.
- */
-export function separate(fishes: Fish[], dt: number): void {
-  const k = Math.min(1, dt * 4)
-  for (let i = 0; i < fishes.length; i += 1) {
-    for (let j = i + 1; j < fishes.length; j += 1) {
-      const a = fishes[i] as Fish
-      const b = fishes[j] as Fish
-      const min = (bodyLength(a.plan) + bodyLength(b.plan)) * 0.5 + Math.max(a.plan.width, b.plan.width) * 2.5
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const d = Math.hypot(dx, dy) || 0.01
-      if (d >= min) continue
-      const push = (min - d) * k
-      const aFixed = a.speed < 1
-      const bFixed = b.speed < 1
-      const shareA = aFixed && !bFixed ? 0 : bFixed && !aFixed ? 1 : 0.5
-      a.x -= (dx / d) * push * shareA
-      a.y -= (dy / d) * push * shareA
-      b.x += (dx / d) * push * (1 - shareA)
-      b.y += (dy / d) * push * (1 - shareA)
-    }
-  }
-  for (const f of fishes) follow(f)
-}
-
 /** Where a fish's "done" leaf floats: small, well clear of the body, off its middle. */
 export function leafSpot(fish: Fish): Point {
   const a = fish.segs[4] ?? { x: fish.x, y: fish.y }
   const b = fish.segs[6] ?? a
   const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
   const mid = fish.segs[5] ?? a
-  const r = fish.plan.width * 2.6
+  const r = fish.plan.width * 2.6 * (fish.leafSide ?? 1)
   return { x: mid.x + ((b.y - a.y) / len) * r, y: mid.y - ((b.x - a.x) / len) * r }
 }

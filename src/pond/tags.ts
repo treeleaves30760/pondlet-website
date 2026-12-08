@@ -34,6 +34,10 @@ export interface TagInput {
   /** The tag's size, in picture units (already scaled). */
   w: number
   h: number
+  /** How far the fish turned in this frame, in radians (a tag its own body presses on turns with it). */
+  turned?: number
+  /** Where the fish heads (undefined for the stone): its tag keeps to the safe side of its own body. */
+  heading?: number
 }
 
 export interface TagPlace {
@@ -140,6 +144,10 @@ export interface TagMemory {
 const ANGLES: number[] = []
 for (let i = 0; i < 24; i += 1) ANGLES.push(-Math.PI + (i * Math.PI) / 12)
 const BANDS = [0, 1.6, 3.4]
+/** A tag further out than this (in bands) heads back in. */
+const FAR = 3.5
+/** No tag is ever further out than this: its leader stays short, and it stays with its fish. */
+export const MAX_BAND = 5
 
 function frameOf(item: TagInput, gap: number): Frame {
   const at = item.spine[3] ?? item.spine[0] ?? { x: 0, y: 0 }
@@ -162,6 +170,41 @@ function slotPoint(f: Frame, item: TagInput, s: Slot, gap: number): Point {
   const reach = f.base + s.band * gap + half
   return { x: f.at.x + u.x * reach, y: f.at.y + u.y * reach }
 }
+
+/** The slot whose tag centre is at `p` (slotPoint's inverse). */
+function slotAt(f: Frame, item: TagInput, p: Point, gap: number): Slot {
+  const angle = Math.atan2(p.y - f.at.y, p.x - f.at.x)
+  const half = Math.abs(Math.cos(angle)) * (item.w / 2) + Math.abs(Math.sin(angle)) * (item.h / 2)
+  return { angle, band: (Math.hypot(p.x - f.at.x, p.y - f.at.y) - f.base - half) / gap }
+}
+
+/**
+ * The nearest clear slot to `from` within `reach` of it, on rings round it (null when none):
+ * the way out for a tag that something has come up against.
+ */
+function escape(f: Frame, item: TagInput, from: Slot, gap: number, reach: number, clear: (s: Slot) => boolean): Slot | null {
+  const at = slotPoint(f, item, from, gap)
+  for (let r = 1.5; r <= reach; r *= 1.35) {
+    for (let i = 0; i < 32; i += 1) {
+      const a = (i / 32) * Math.PI * 2
+      const s = slotAt(f, item, { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r }, gap)
+      if (s.band >= -0.4 && s.band <= MAX_BAND && clear(s)) return s
+    }
+  }
+  return null
+}
+
+/**
+ * How far (radians) a slot lies outside its fish's safe cone: the directions, from the front of
+ * the body, within about 83 degrees of where it heads. The body behind that point bends at most
+ * MAX_BEND a joint (about 64 degrees in all), so however the fish turns it never reaches a tag
+ * inside the cone.
+ */
+function outside(item: TagInput, s: Slot): number {
+  if (item.heading === undefined) return 0
+  return Math.max(0, Math.abs(turn(item.heading, s.angle)) - SAFE_CONE)
+}
+const SAFE_CONE = 1.45
 
 /** The corners of a route in slot space: straight round, or out, round and back in. */
 function route(f: Frame, a: Slot, b: Slot, way: 'round' | 'out'): Slot[] {
@@ -196,8 +239,56 @@ function leader(anchor: Point, item: TagInput, x: number, y: number): Pick<TagPl
   return { from: { x: anchor.x + ((to.x - anchor.x) / len) * reach, y: anchor.y + ((to.y - anchor.y) / len) * reach }, to }
 }
 
-/** Each animated school's tag boxes in its last frame, keyed by its memory. */
-const lastBoxes = new WeakMap<Map<string, TagMemory>, Map<string, Box>>()
+/** Each animated school's tag boxes and leaders in its last frame, keyed by its memory. */
+const lastBoxes = new WeakMap<Map<string, TagMemory>, Map<string, Box & { line: [Point, Point] }>>()
+
+/** The band (distance out, in gaps) of a tag at `at` round its fish. */
+export function bandAt(item: TagInput, gap: number, at: Point): number {
+  return slotAt(frameOf(item, gap), item, at, gap).band
+}
+
+/** A tag's leader: from its fish (the front of the body) to the nearest point of the tag at (x, y). */
+export function leaderOf(item: TagInput, x: number, y: number): Pick<TagPlace, 'from' | 'to'> {
+  return leader(item.spine[3] ?? item.spine[0] ?? { x: 0, y: 0 }, item, x, y)
+}
+
+/**
+ * Records that a moving tag now sits at (x, y) (school.ts moved it to keep the rule): its slot
+ * is the one there, its journey (if any) ends, and the other tags see it there in the next frame.
+ */
+export function rememberPlace(memory: Map<string, TagMemory>, item: TagInput, gap: number, x: number, y: number): void {
+  const f = frameOf(item, gap)
+  const mem = memory.get(item.name)
+  memory.set(item.name, { slot: slotAt(f, item, { x, y }, gap), caught: mem?.caught ?? 0 })
+  const b = lastBoxes.get(memory)?.get(item.name)
+  if (!b) return
+  const l = leader(f.at, item, x, y)
+  b.x = x
+  b.y = y
+  b.line = [l.from, l.to]
+}
+
+/** Moves a school's remembered tags with their fish (school.ts moves fish and tags together after placing them). */
+export function shiftRemembered(memory: Map<string, TagMemory>, name: string, by: Point): void {
+  const b = lastBoxes.get(memory)?.get(name)
+  if (!b) return
+  b.x += by.x
+  b.y += by.y
+  b.line = [
+    { x: b.line[0].x + by.x, y: b.line[0].y + by.y },
+    { x: b.line[1].x + by.x, y: b.line[1].y + by.y },
+  ]
+}
+
+/**
+ * How badly a leader from `a` to `b` breaks the rule: its length inside any box it must not cross
+ * (pad labels, "you", panels, other tags).
+ */
+function lineTrespass(a: Point, b: Point, boxes: ReadonlyArray<Box>, margin: number): number {
+  let n = 0
+  for (const o of boxes) n += segmentInBox(a, b, o, margin)
+  return n
+}
 
 /**
  * Places every tag for one moment. `memory` holds each tag's slot and journey between frames
@@ -212,22 +303,45 @@ const lastBoxes = new WeakMap<Map<string, TagMemory>, Map<string, Box>>()
  */
 export function placeTags(items: TagInput[], ob: Obstacles, gap: number, memory: Map<string, TagMemory>, maxStep = Infinity): TagPlace[] {
   const fish = items.flatMap((it) => fishDiscs(it.spine, it.width))
-  const placed: Box[] = []
+  const placed: Array<Box & { line: [Point, Point] }> = []
   const out: TagPlace[] = []
   const margin = gap * 0.5
   const moving = Number.isFinite(maxStep)
   // In motion each tag also keeps clear of where the tags after it were in the last frame.
-  const before = moving ? (lastBoxes.get(memory) ?? new Map<string, Box>()) : new Map<string, Box>()
-  const now = new Map<string, Box>()
+  const before = moving ? (lastBoxes.get(memory) ?? new Map<string, Box & { line: [Point, Point] }>()) : new Map<string, Box & { line: [Point, Point] }>()
+  const now = new Map<string, Box & { line: [Point, Point] }>()
   for (const [index, item] of items.entries()) {
     const f = frameOf(item, gap)
     const point = (s: Slot) => slotPoint(f, item, s, gap)
     const box = (p: Point): Box => ({ x: p.x, y: p.y, w: item.w, h: item.h })
-    const later = items.slice(index + 1).map((o) => before.get(o.name)).filter((b): b is Box => b !== undefined)
+    const later = items
+      .slice(index + 1)
+      .map((o) => before.get(o.name))
+      .filter((b): b is Box & { line: [Point, Point] } => b !== undefined)
     const others = [...placed, ...later]
-    const bad = (s: Slot, m: number) => trespass(box(point(s)), fish, others, ob, m)
+    const lineBoxes = [...ob.boxes, ...others]
+    // Other fish's bodies, for the leader to pass beside rather than over (a preference only).
+    const otherFish = items.filter((o) => o !== item).flatMap((o) => fishDiscs(o.spine, o.width).slice(0, o.spine.length))
+    const bad = (s: Slot, m: number) => {
+      const p = point(s)
+      const b = box(p)
+      const l = leader(f.at, item, p.x, p.y)
+      let n = trespass(b, fish, others, ob, m) + lineTrespass(l.from, l.to, lineBoxes, Math.min(m, 2))
+      for (const o of others) n += segmentInBox(o.line[0], o.line[1], b, Math.min(m, 2))
+      return n
+    }
+    const soft = (s: Slot) => {
+      const p = point(s)
+      const l = leader(f.at, item, p.x, p.y)
+      let n = 0
+      for (const d of otherFish) n += segmentInDisc(l.from, l.to, d)
+      return n
+    }
     const mem = moving ? memory.get(item.name) : undefined
-    const cur = mem?.slot ?? null
+    let cur = mem?.slot ?? null
+    // Outside the safe cone, its own body may come round at it as the fish turns: carried round
+    // with the turn, it stays at the cone's edge and the body never reaches it.
+    if (cur && item.turned && outside(item, cur) > 0) cur = { angle: cur.angle + item.turned, band: cur.band }
     let slot: Slot
     let target = mem?.target
     let way = mem?.way
@@ -238,7 +352,7 @@ export function placeTags(items: TagInput[], ob: Obstacles, gap: number, memory:
       for (const band of BANDS) {
         for (const angle of ANGLES) {
           const s = { angle, band }
-          const cost = bad(s, margin * 2) * 1e4 + Math.abs(turn(angle, Math.PI / 2)) * 10 + band * 40
+          const cost = bad(s, margin * 2) * 1e4 + soft(s) * 20 + outside(item, s) * 60 + Math.abs(turn(angle, Math.PI / 2)) * 10 + band * 40
           if (cost < bestCost) {
             bestCost = cost
             best = s
@@ -250,7 +364,14 @@ export function placeTags(items: TagInput[], ob: Obstacles, gap: number, memory:
     } else {
       // A journey whose end is no longer clear is given up; a resting tag leaves when crowded.
       if (target && bad(target, margin * 2) > 0) target = undefined
-      if (!target && bad(cur, margin * 5) > 0) {
+      // Something closing on it: first it drifts, within one glide, to the nearest place with room.
+      let drift: Slot | null = null
+      if (bad(cur, margin * 2) > 0) {
+        drift = escape(f, item, cur, gap, maxStep, (s) => bad(s, margin * 3) === 0) ?? escape(f, item, cur, gap, maxStep, (s) => bad(s, margin * 2) === 0)
+        if (drift) target = undefined
+      }
+      // A tag pushed far out (it made way for something) comes back in once it can.
+      if (!drift && !target && (bad(cur, margin * 5) > 0 || cur.band > FAR)) {
         let bestCost = Infinity
         for (const band of BANDS) {
           for (const angle of ANGLES) {
@@ -260,7 +381,7 @@ export function placeTags(items: TagInput[], ob: Obstacles, gap: number, memory:
             for (const w of ['round', 'out'] as const) {
               const trip = walk(f, item, route(f, cur, s, w), gap, Math.max(maxStep, gap * 0.5))
               const blocked = trip.slots.some((p) => bad(p, margin * 0.25) > 0)
-              const cost = end * 1e4 + (blocked ? 1e3 : 0) + trip.length
+              const cost = end * 1e4 + (blocked ? 1e3 : 0) + trip.length + soft(s) * 5 + outside(item, s) * 300
               if (cost < bestCost) {
                 bestCost = cost
                 target = s
@@ -295,11 +416,18 @@ export function placeTags(items: TagInput[], ob: Obstacles, gap: number, memory:
         if (Math.abs(turn(slot.angle, target.angle)) < 1e-3 && Math.abs(slot.band - target.band) < 1e-3) target = undefined
       }
     }
+    if (bad(slot, margin * 0.25) > 0) {
+      // Something has come up against it: out to the nearest clear place, within one glide.
+      const out = escape(f, item, cur ?? slot, gap, moving ? maxStep : gap * 6, (s) => bad(s, margin * 0.25) === 0)
+      if (out) slot = out
+    }
     if (moving) memory.set(item.name, { slot, target, way, caught: bad(slot, margin * 0.25) > 0 ? (mem?.caught ?? 0) + 1 : 0 })
     const at = point(slot)
-    placed.push(box(at))
-    now.set(item.name, box(at))
-    out.push({ x: at.x, y: at.y, ...leader(f.at, item, at.x, at.y) })
+    const line = leader(f.at, item, at.x, at.y)
+    const placedBox = { ...box(at), line: [line.from, line.to] as [Point, Point] }
+    placed.push(placedBox)
+    now.set(item.name, placedBox)
+    out.push({ x: at.x, y: at.y, ...line })
   }
   if (moving) lastBoxes.set(memory, now)
   return out
@@ -335,6 +463,99 @@ export function padZones(pads: ReadonlyArray<{ x: number; y: number; r: number; 
     discs: pads.map((p) => ({ x: p.x, y: p.y, r: p.r + 6 })),
     boxes: pads.map((p) => padLabelBox(p, k, view)),
   }
+}
+
+/* ---------- Pushes: the shortest move that takes one shape out of another ---------- */
+
+/** Out of a disc: the move for disc `a` to clear disc `b` by `gap` (null when clear). */
+export function pushDiscDisc(a: Disc, b: Disc, gap: number): Point | null {
+  const dx = a.x - b.x
+  const dy = a.y - b.y
+  const d = Math.hypot(dx, dy)
+  const pen = a.r + b.r + gap - d
+  if (pen <= 0) return null
+  if (d < 0.01) return { x: 0, y: -pen }
+  return { x: (dx / d) * pen, y: (dy / d) * pen }
+}
+
+/** Out of a box: the move for disc `d` to clear box `b` by `gap` (null when clear). */
+export function pushDiscBox(d: Disc, b: Box, gap: number): Point | null {
+  const px = Math.max(Math.abs(d.x - b.x) - b.w / 2, 0)
+  const py = Math.max(Math.abs(d.y - b.y) - b.h / 2, 0)
+  const dist = Math.hypot(px, py)
+  const pen = d.r + gap - dist
+  if (pen <= 0) return null
+  if (dist > 0.01) return { x: (Math.sign(d.x - b.x) * px * pen) / dist, y: (Math.sign(d.y - b.y) * py * pen) / dist }
+  // Inside the box: out by the nearer side.
+  const ox = b.w / 2 - Math.abs(d.x - b.x) + d.r + gap
+  const oy = b.h / 2 - Math.abs(d.y - b.y) + d.r + gap
+  return ox < oy ? { x: Math.sign(d.x - b.x || 1) * ox, y: 0 } : { x: 0, y: Math.sign(d.y - b.y || 1) * oy }
+}
+
+/** Box out of box: the move for `a` to clear `b` by `gap`, along the shorter axis (null when clear). */
+export function pushBoxBox(a: Box, b: Box, gap: number): Point | null {
+  const ox = (a.w + b.w) / 2 + gap - Math.abs(a.x - b.x)
+  const oy = (a.h + b.h) / 2 + gap - Math.abs(a.y - b.y)
+  if (ox <= 0 || oy <= 0) return null
+  return ox < oy ? { x: Math.sign(a.x - b.x || 1) * ox, y: 0 } : { x: 0, y: Math.sign(a.y - b.y || 1) * oy }
+}
+
+/** Into a box: the move that brings box `b` inside `v`, `margin` from its edges (null when inside). */
+export function pushBoxIn(b: Box, v: Box, margin: number): Point | null {
+  const left = v.x + margin - (b.x - b.w / 2)
+  const right = b.x + b.w / 2 - (v.x + v.w - margin)
+  const top = v.y + margin - (b.y - b.h / 2)
+  const bottom = b.y + b.h / 2 - (v.y + v.h - margin)
+  const x = left > 0 ? left : right > 0 ? -right : 0
+  const y = top > 0 ? top : bottom > 0 ? -bottom : 0
+  return x || y ? { x, y } : null
+}
+
+/** A line as a row of small discs (a leader, for the pushes). */
+export function lineDiscs(a: Point, b: Point, r: number, step: number): Disc[] {
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  const n = Math.max(1, Math.ceil(len / step))
+  const out: Disc[] = []
+  for (let i = 0; i <= n; i += 1) out.push({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n, r })
+  return out
+}
+
+/** How much of the segment a-b lies inside box `b` grown by `margin` (0 when it misses). */
+export function segmentInBox(a: Point, c: Point, b: Box, margin: number): number {
+  const x0 = b.x - b.w / 2 - margin
+  const x1 = b.x + b.w / 2 + margin
+  const y0 = b.y - b.h / 2 - margin
+  const y1 = b.y + b.h / 2 + margin
+  let t0 = 0
+  let t1 = 1
+  const dx = c.x - a.x
+  const dy = c.y - a.y
+  const sides: Array<[number, number]> = [
+    [-dx, a.x - x0],
+    [dx, x1 - a.x],
+    [-dy, a.y - y0],
+    [dy, y1 - a.y],
+  ]
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) return 0
+      continue
+    }
+    const r = q / p
+    if (p < 0) t0 = Math.max(t0, r)
+    else t1 = Math.min(t1, r)
+    if (t0 >= t1) return 0
+  }
+  return (t1 - t0) * Math.hypot(dx, dy)
+}
+
+/** How far the segment a-b reaches into disc `d` (0 when it misses). */
+export function segmentInDisc(a: Point, c: Point, d: Disc): number {
+  const dx = c.x - a.x
+  const dy = c.y - a.y
+  const l2 = dx * dx + dy * dy || 1
+  const t = Math.max(0, Math.min(1, ((d.x - a.x) * dx + (d.y - a.y) * dy) / l2))
+  return Math.max(0, d.r - Math.hypot(a.x + dx * t - d.x, a.y + dy * t - d.y))
 }
 
 /**

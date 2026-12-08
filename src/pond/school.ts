@@ -2,14 +2,25 @@
  * The school as one moment after another, apart from its drawing (Pond.vue), so the tests run
  * the very code the page runs: the still pose, each frame's swimming, and every tag's place.
  *
- * Fish keep out of the pads and the pads' labels (a wall, not a wish: whatever a fish's state
- * asks of it, its body, fins, tail and leaf are moved clear at the end of every frame), and the
- * tags follow the rule in tags.ts.
+ * The choreography (round 13): nothing lies on anything, in any frame, at any size.
+ * - Each fish, its tag and the tag's leader are one unit, and every unit keeps its own water:
+ *   no fish lies across another, no tag lands on another fish or tag, no leader crosses another
+ *   tag. Fish keep below the chain of pad labels (the rim is land to them) and out of the panels.
+ * - A working fish swims laps of a figure of eight as a path (it follows the curve, never
+ *   overshoots), in a lane fitted to the open water of the picture; an idle or done fish drifts
+ *   by its place and swims back to it when it has been elsewhere; a blocked one comes to the bank.
+ * - Right of way: blocked, then working, then the rest. A fish steers round what is ahead of it
+ *   (the nearest clear heading, keeping to the side it chose); it gives way to one with more right
+ *   of way by drifting aside; with no way clear it waits.
+ * - A tag keeps to its fish's safe side (ahead of the body's front, where the body cannot bend
+ *   round to it), drifts to room when something closes on it, and glides at a bounded speed.
+ * - The last word: whatever still breaks the rule after the frame is put right by the smallest
+ *   change that keeps it (a tag moved against its fish, a fish slid a few units).
  */
 import { HEIGHT, WIDTH, type Formation } from './formation'
 import type { Point } from './geometry'
-import { leafSpot, restingFish, separate, spineOf, step, type AgentState, type Fish } from './sim'
-import { fishDiscs, padZones, placeTags, youBox, zonePush, type Box, type Disc, type TagMemory, type TagInput, type TagPlace } from './tags'
+import { bodyLength, lapRadii, leafSpot, loopPoint, restingFish, spineOf, step, type AgentState, type Fish, type Lane } from './sim'
+import { bandAt, fishDiscs, leaderOf, MAX_BAND, lineDiscs, padZones, placeTags, pushBoxBox, pushBoxIn, pushDiscBox, pushDiscDisc, rememberPlace, segmentInBox, shiftRemembered, youBox, type Box, type Disc, type TagMemory, type TagInput, type TagPlace } from './tags'
 
 export interface Stage {
   plan: Formation
@@ -114,11 +125,18 @@ export function makeStage(input: StageInput): Stage {
   }
 }
 
-/** Whether fish keep clear of other fish's tags too. */
-const TAGS_PUSH_FISH = true
+/* ---------- The choreography's one rule: every unit keeps its own water ---------- */
 
-/** Water a fish keeps between itself and a pad or a pad's label. */
+/** Water a fish keeps between itself and a pad, a pad's label or a panel. */
 const CLEAR = 6
+/** Water two fish keep between their envelopes (body, fins, tail lobes): they never lie across each other. */
+const FISH_GAP = 3
+/** Room a tag keeps (in tag units: times the scale) from what it must not touch, when pushed. */
+const TAG_GAP = 2
+/** Water narrower than this between two boxes is land to a fish (a lead is about 125 across, fins out, with its room). */
+const NARROW = 130
+/** How far inside the picture's edge a fish's head keeps. */
+const HEAD_IN = 4
 
 /** The discs a fish occupies, its leaf included when it is done. */
 export function bodyOf(fish: Fish, state: AgentState): Disc[] {
@@ -139,50 +157,247 @@ function moveFish(fish: Fish, by: Point) {
   }
 }
 
-/**
- * Moves every fish out of the pads and their labels, the whole body at once: first along the
- * push out of the deepest overlap (a few passes), then, if the fish is caught between two zones
- * (the pushes cancel), to the nearest clear place found on rings around it. `reach` bounds how
- * far the search may move it in one go (a frame); a still picture may move it any distance.
- */
-export function keepClear(fishes: Fish[], states: Record<string, AgentState>, stage: Stage, passes = 6, reach = Infinity, tags: ReadonlyMap<string, Box> = new Map()): void {
+/** What stays where it is: pads, the stone, pad labels and the boxes over the water, the walls. */
+interface Fixed {
+  discs: Disc[]
+  boxes: Box[]
+  walls: Box[]
+  view: Box
+  k: number
+}
+
+function fixedOf(stage: Stage): Fixed {
   const zones = padZones(stage.plan.pads, stage.k, stage.view)
   if (stage.plan.stone) zones.discs.push({ x: stage.plan.stone.x, y: stage.plan.stone.y, r: 46 })
-  for (const f of fishes) {
+  const v = stage.view
+  const big = 1e5
+  // A fish may reach past the edge by about half a lead's length, never swim off.
+  const o = 120
+  const walls = [
+    { x: v.x - o - big / 2, y: v.y + v.h / 2, w: big, h: big },
+    { x: v.x + v.w + o + big / 2, y: v.y + v.h / 2, w: big, h: big },
+    // The top wall is the line through the pads (they lie along the upper rim): a fish that slipped above them could not get back down between them.
+    { x: v.x + v.w / 2, y: Math.max(v.y - o, stage.plan.pads.length ? Math.min(...stage.plan.pads.map((p) => p.y)) : -Infinity) - big / 2, w: big, h: big },
+    { x: v.x + v.w / 2, y: v.y + v.h + o + big / 2, w: big, h: big },
+  ]
+  // The rim of pads is land to a fish: above each pad's label, and between two neighbouring
+  // labels above the higher of them. A fish swims below the chain of labels, never up into the
+  // narrow water between pads, where it could be caught between a pad and a label.
+  const labels = [...zones.boxes].sort((a, b) => a.x - b.x)
+  const top = v.y - o - big
+  labels.forEach((l, i) => {
+    const bottom = l.y + l.h / 2
+    walls.push({ x: l.x, y: (top + bottom) / 2, w: l.w, h: bottom - top })
+    const next = labels[i + 1]
+    if (!next) return
+    const x0 = l.x + l.w / 2
+    const x1 = next.x - next.w / 2
+    const low = Math.min(bottom, next.y + next.h / 2)
+    if (x1 > x0) walls.push({ x: (x0 + x1) / 2, y: (top + low) / 2, w: x1 - x0, h: low - top })
+  })
+  // Water narrower than a lead's breadth between two boxes (labels, panels, "you") is land too:
+  // a fish wedged into such a gap, its tail through it, could not turn to come out.
+  const boxes = [...zones.boxes, ...stage.keepOut]
+  for (let i = 0; i < boxes.length; i += 1) {
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      const a = boxes[i] as Box
+      const b = boxes[j] as Box
+      const y0 = Math.max(a.y - a.h / 2, b.y - b.h / 2)
+      const y1 = Math.min(a.y + a.h / 2, b.y + b.h / 2)
+      const [l, r] = a.x < b.x ? [a, b] : [b, a]
+      const x0 = l.x + l.w / 2
+      const x1 = r.x - r.w / 2
+      if (y1 > y0 && x1 > x0 && x1 - x0 < NARROW) walls.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 })
+      const x2 = Math.max(a.x - a.w / 2, b.x - b.w / 2)
+      const x3 = Math.min(a.x + a.w / 2, b.x + b.w / 2)
+      const [t, u] = a.y < b.y ? [a, b] : [b, a]
+      const y2 = t.y + t.h / 2
+      const y3 = u.y - u.h / 2
+      if (x3 > x2 && y3 > y2 && y3 - y2 < NARROW) walls.push({ x: (x2 + x3) / 2, y: (y2 + y3) / 2, w: x3 - x2, h: y3 - y2 })
+    }
+  }
+  return { discs: zones.discs, boxes, walls, view: v, k: stage.k }
+}
+
+/**
+ * A unit: a fish with its tag and the tag's leader (or the stone's tag alone). Units are kept
+ * apart whole, so a fish never lies across another, a tag never lands on another fish or tag, and
+ * a leader never crosses another tag: each unit keeps its own water.
+ */
+interface Unit {
+  fish: Fish | null
+  discs: Disc[]
+  tag: Box | null
+  line: Disc[]
+  /** A fish that has settled at the bank is not moved by others; they give way. */
+  pinned: boolean
+  /** Its right of way (rank): of two that meet, the one with less gives way more. */
+  rank: number
+  /** How far the unit was moved this frame. */
+  moved: Point
+}
+
+function unitsOf(fishes: Fish[], states: Record<string, AgentState>, items: TagInput[] | null, tags: TagPlace[] | null): Unit[] {
+  const units: Unit[] = fishes.map((f, i) => {
     const state = states[f.plan.name] ?? 'idle'
-    // Other fish's tags are kept clear of too (a fish never swims over another's name), and the
-    // picture's edges are walls: nothing pushes a fish out of the picture.
-    const v = stage.view
-    const big = 1e5
-    // A fish may reach past the edge by about half a lead's length, never swim off.
-    const o = 120
-    const walls = [
-      { x: v.x - o - big / 2, y: v.y + v.h / 2, w: big, h: big },
-      { x: v.x + v.w + o + big / 2, y: v.y + v.h / 2, w: big, h: big },
-      // The top wall is the line through the pads (they lie along the upper rim): a fish that slipped above them could not get back down between them.
-      { x: v.x + v.w / 2, y: Math.max(v.y - o, stage.plan.pads.length ? Math.min(...stage.plan.pads.map((p) => p.y)) : -Infinity) - big / 2, w: big, h: big },
-      { x: v.x + v.w / 2, y: v.y + v.h + o + big / 2, w: big, h: big },
-    ]
-    const own = { discs: zones.discs, boxes: [...zones.boxes, ...walls, ...(TAGS_PUSH_FISH ? [...tags].filter(([n]) => n !== f.plan.name).map(([, b]) => b) : [])] }
-    const depth = (by: Point) => {
-      const p = zonePush(
-        bodyOf(f, state).map((d) => ({ ...d, x: d.x + by.x, y: d.y + by.y })),
-        own,
-        CLEAR,
-      )
-      return Math.hypot(p.x, p.y)
+    const t = tags?.[i]
+    const it = items?.[i]
+    return {
+      fish: f,
+      discs: bodyOf(f, state),
+      tag: t && it ? { x: t.x, y: t.y, w: it.w, h: it.h } : null,
+      line: t ? lineDiscs(t.from, t.to, 0.5, 6) : [],
+      pinned: state === 'blocked' && f.speed < 1,
+      rank: rank(state),
+      moved: { x: 0, y: 0 },
     }
-    for (let pass = 0; pass < passes; pass += 1) {
-      const push = zonePush(bodyOf(f, state), own, CLEAR)
-      if (push.x === 0 && push.y === 0) break
-      const len = Math.hypot(push.x, push.y)
-      const k = Math.min(1, reach / len)
-      moveFish(f, { x: push.x * k + Math.sign(push.x) * 0.01, y: push.y * k + Math.sign(push.y) * 0.01 })
+  })
+  // The stone's tag (a team with a conductor): a unit with no fish, that does not move.
+  if (items && tags) {
+    for (let i = fishes.length; i < items.length; i += 1) {
+      const t = tags[i]
+      const it = items[i]
+      if (t && it) units.push({ fish: null, discs: [], tag: { x: t.x, y: t.y, w: it.w, h: it.h }, line: lineDiscs(t.from, t.to, 0.5, 6), pinned: true, rank: 9, moved: { x: 0, y: 0 } })
     }
-    if (depth({ x: 0, y: 0 }) === 0) continue
+  }
+  return units
+}
+
+function shiftUnit(u: Unit, by: Point) {
+  if (!u.fish || (by.x === 0 && by.y === 0)) return
+  moveFish(u.fish, by)
+  for (const d of u.discs) {
+    d.x += by.x
+    d.y += by.y
+  }
+  for (const d of u.line) {
+    d.x += by.x
+    d.y += by.y
+  }
+  if (u.tag) {
+    u.tag.x += by.x
+    u.tag.y += by.y
+  }
+  u.moved.x += by.x
+  u.moved.y += by.y
+}
+
+const neg = (p: Point | null): Point | null => (p ? { x: -p.x, y: -p.y } : null)
+
+/** The deepest push of a set: the single move that clears the worst overlap. */
+class Deepest {
+  best: Point | null = null
+  len = 0
+  sum = 0
+  take(p: Point | null) {
+    if (!p) return
+    const l = Math.hypot(p.x, p.y)
+    this.sum += l
+    if (l > this.len) {
+      this.len = l
+      this.best = p
+    }
+  }
+}
+
+/** The push that takes a unit out of what stays where it is. */
+function fixedPush(u: Unit, fx: Fixed, by: Point = { x: 0, y: 0 }, parts: 'all' | 'fish' | 'tag' = 'all'): Deepest {
+  const out = new Deepest()
+  const fishToo = parts !== 'tag'
+  const tagToo = parts !== 'fish'
+  const at = (d: Disc) => (by.x || by.y ? { x: d.x + by.x, y: d.y + by.y, r: d.r } : d)
+  for (const d0 of fishToo ? u.discs : []) {
+    const d = at(d0)
+    for (const z of fx.discs) out.take(pushDiscDisc(d, z, CLEAR))
+    for (const b of fx.boxes) out.take(pushDiscBox(d, b, CLEAR))
+    for (const w of fx.walls) out.take(pushDiscBox(d, w, 0))
+  }
+  // The head stays in the picture (the body may reach past its edge).
+  if (u.fish && fishToo) {
+    const head = u.fish.segs[0] as Point
+    out.take(pushBoxIn({ x: head.x + by.x, y: head.y + by.y, w: 0, h: 0 }, fx.view, HEAD_IN))
+  }
+  if (u.tag && tagToo) {
+    const g = TAG_GAP * fx.k
+    const t = { ...u.tag, x: u.tag.x + by.x, y: u.tag.y + by.y }
+    for (const z of fx.discs) out.take(neg(pushDiscBox(z, t, g)))
+    for (const b of fx.boxes) out.take(pushBoxBox(t, b, g))
+    out.take(pushBoxIn(t, fx.view, g))
+  }
+  for (const d0 of tagToo ? u.line : []) {
+    const d = at(d0)
+    for (const b of fx.boxes) out.take(pushDiscBox(d, b, 0.5))
+  }
+  return out
+}
+
+/** The push that takes unit `a` out of unit `b` (`b` takes the opposite). */
+function pairPush(a: Unit, b: Unit, k: number, by: Point = { x: 0, y: 0 }): Deepest {
+  const out = new Deepest()
+  const g = TAG_GAP * k
+  const at = (d: Disc) => (by.x || by.y ? { x: d.x + by.x, y: d.y + by.y, r: d.r } : d)
+  const aTag = a.tag ? { ...a.tag, x: a.tag.x + by.x, y: a.tag.y + by.y } : null
+  for (const d0 of a.discs) {
+    const d = at(d0)
+    for (const e of b.discs) out.take(pushDiscDisc(d, e, FISH_GAP))
+    if (b.tag) out.take(pushDiscBox(d, b.tag, g))
+  }
+  if (aTag) {
+    for (const e of b.discs) out.take(neg(pushDiscBox(e, aTag, g)))
+    if (b.tag) out.take(pushBoxBox(aTag, b.tag, g))
+    for (const e of b.line) out.take(neg(pushDiscBox(e, aTag, 0.5)))
+  }
+  if (b.tag) for (const d0 of a.line) out.take(pushDiscBox(at(d0), b.tag, 0.5))
+  return out
+}
+
+function clip(p: Point, cap: number): Point {
+  const l = Math.hypot(p.x, p.y)
+  return l > cap ? { x: (p.x / l) * cap, y: (p.y / l) * cap } : p
+}
+
+/**
+ * Moves units (whole: fish, tag and leader together) until none overlaps another or anything
+ * fixed: the deepest overlap first, a pass at a time, at most `cap` a pass. A unit caught between
+ * pushes that cancel takes the clearest place on rings around it within `reach`. Returns whether
+ * anything still overlaps.
+ */
+function settle(units: Unit[], fx: Fixed, passes: number, cap: number, reach: number): boolean {
+  const share = (a: Unit, b: Unit) => (!a.fish || a.pinned ? (b.fish && !b.pinned ? 0 : 0.5) : !b.fish || b.pinned ? 1 : a.rank > b.rank ? 0.25 : a.rank < b.rank ? 0.75 : 0.5)
+  for (let pass = 0; pass < passes; pass += 1) {
+    let any = false
+    for (let i = 0; i < units.length; i += 1) {
+      for (let j = i + 1; j < units.length; j += 1) {
+        const a = units[i] as Unit
+        const b = units[j] as Unit
+        const p = pairPush(a, b, fx.k).best
+        if (!p) continue
+        any = true
+        const s = share(a, b)
+        // Each moves a little past even, so the pair parts rather than touching for ever.
+        shiftUnit(a, clip({ x: p.x * s * 1.02, y: p.y * s * 1.02 }, cap))
+        shiftUnit(b, clip({ x: -p.x * (1 - s) * 1.02, y: -p.y * (1 - s) * 1.02 }, cap))
+      }
+    }
+    for (const u of units) {
+      if (!u.fish) continue
+      // The fish's own water first; its tag's only once the fish is clear (the tag has slots to go to).
+      const p = fixedPush(u, fx, undefined, 'fish').best ?? fixedPush(u, fx, undefined, 'tag').best
+      if (!p) continue
+      any = true
+      shiftUnit(u, clip({ x: p.x * 1.02 + Math.sign(p.x) * 0.01, y: p.y * 1.02 + Math.sign(p.y) * 0.01 }, cap))
+    }
+    if (!any) return false
+  }
+  // Caught: the clearest place nearby, everything counted.
+  let still = false
+  for (const u of units) {
+    if (!u.fish) continue
+    const depth = (by: Point) => fixedPush(u, fx, by).sum + units.reduce((n, o) => (o === u ? n : n + pairPush(u, o, fx.k, by).sum), 0)
+    let bestDepth = depth({ x: 0, y: 0 })
+    if (bestDepth === 0) continue
     let best = { x: 0, y: 0 }
-    let bestDepth = depth(best)
-    search: for (let r = 2; r <= Math.min(reach, 400); r *= 1.25) {
+    search: for (let r = 1; r <= Math.min(reach, 400); r *= 1.3) {
       for (let i = 0; i < 24; i += 1) {
         const a = (i / 24) * Math.PI * 2
         const by = { x: Math.cos(a) * r, y: Math.sin(a) * r }
@@ -194,15 +409,177 @@ export function keepClear(fishes: Fish[], states: Record<string, AgentState>, st
         }
       }
     }
-    moveFish(f, best)
+    shiftUnit(u, best)
+    if (bestDepth > 0) still = true
   }
+  return still
 }
 
-/** The pose shown before (or without) the animation: each fish at rest, clear of the pads. */
-export function stillPose(stage: Stage, states: Record<string, AgentState>): Fish[] {
-  const fishes = stage.plan.fish.map((f) => restingFish(f, states[f.name] ?? 'idle', stage.plan.bank))
-  keepClear(fishes, states, stage, 40)
-  return fishes
+/* ---------- The last word: the rule itself, checked and kept ---------- */
+
+/** The room the final check keeps, in picture units: a hair more than the rule's own tolerance. */
+const RULE = 1
+/** How far round its place in this frame the final check looks for a tag's way out (and round its last place, as far as it may move). */
+const REPAIR_TAG = 30
+/** The most a tag moves against its fish (its neck) in a frame, everything included, in glides (TAG_SPEED x dt). */
+const STEP_GLIDES = 1.9
+/** How far it may slide a fish in a frame; and, when nothing nearer keeps the rule, how far at most. */
+const REPAIR_FISH = 3
+const REPAIR_FISH_WIDE = 8
+
+interface Scene {
+  units: Unit[]
+  items: TagInput[]
+  tags: TagPlace[]
+  fx: Fixed
+  ob: ReturnType<typeof obstaclesOf>
+}
+
+const shifted = (d: Disc, by: Point): Disc => (by.x || by.y ? { x: d.x + by.x, y: d.y + by.y, r: d.r } : d)
+const len = (p: Point | null) => (p ? Math.hypot(p.x, p.y) : 0)
+
+/**
+ * How badly unit `i` breaks the rule (0 when it keeps it) if its fish is moved by `by` and its
+ * tag sits at `at` (picture units, the fish's move included): its fish against the pads, their
+ * labels, the panels, the other fish and their tags; its tag against everything; its leader
+ * against the other tags, the labels and the panels; the other leaders against its tag.
+ */
+function breach(i: number, by: Point, at: Point, sc: Scene): number {
+  const u = sc.units[i] as Unit
+  const item = sc.items[i] as TagInput
+  let n = 0
+  const discs = u.discs.map((d) => shifted(d, by))
+  for (const d of discs) {
+    for (const z of sc.fx.discs) n += len(pushDiscDisc(d, z, RULE - CLEAR))
+    for (const b of sc.fx.boxes) n += len(pushDiscBox(d, b, RULE))
+  }
+  if (u.fish) {
+    const head = u.fish.segs[0] as Point
+    n += len(pushBoxIn({ x: head.x + by.x, y: head.y + by.y, w: 0, h: 0 }, sc.fx.view, RULE))
+  }
+  const box = { x: at.x, y: at.y, w: item.w, h: item.h }
+  n += len(pushBoxIn(box, sc.ob.view, RULE))
+  for (const d of discs) n += len(pushDiscBox(d, box, RULE))
+  for (const d of sc.ob.discs) n += len(pushDiscBox(d, box, RULE))
+  for (const b of sc.ob.boxes) n += len(pushBoxBox(box, b, RULE))
+  const spine = by.x || by.y ? item.spine.map((p) => ({ x: p.x + by.x, y: p.y + by.y })) : item.spine
+  const line = leaderOf({ ...item, spine }, at.x, at.y)
+  for (const b of sc.ob.boxes) n += segmentInBox(line.from, line.to, b, RULE)
+  sc.units.forEach((o, j) => {
+    if (j === i) return
+    for (const d of discs) for (const e of o.discs) n += len(pushDiscDisc(d, e, 0))
+    const t = sc.tags[j]
+    const ot = sc.items[j]
+    if (!t || !ot) return
+    const other = { x: t.x, y: t.y, w: ot.w, h: ot.h }
+    for (const d of discs) n += len(pushDiscBox(d, other, RULE))
+    for (const e of o.discs) n += len(pushDiscBox(e, box, RULE))
+    n += len(pushBoxBox(box, other, RULE))
+    n += segmentInBox(line.from, line.to, other, RULE)
+    n += segmentInBox(t.from, t.to, box, RULE)
+  })
+  return n
+}
+
+const ring = (radii: number[], n: number): Point[] => [
+  { x: 0, y: 0 },
+  ...radii.flatMap((r) => Array.from({ length: n }, (_, i) => ({ x: Math.cos((i / n) * Math.PI * 2) * r, y: Math.sin((i / n) * Math.PI * 2) * r }))),
+]
+const TAG_MOVES = ring([2, 4, 7, 10, 14, 18, 22, 26, REPAIR_TAG], 24)
+const FISH_MOVES = ring([1, 2, REPAIR_FISH], 12)
+const FISH_MOVES_WIDE = ring([4.5, 6, REPAIR_FISH_WIDE], 16).slice(1)
+
+/**
+ * Every unit that still breaks the rule after the frame's swimming and settling is put right by
+ * the smallest change that keeps it: its tag moved against its fish (at most REPAIR_TAG), its
+ * fish slid (at most REPAIR_FISH), or both. Returns how many units it could not put right.
+ */
+function repair(sc: Scene, memory: Map<string, TagMemory> | null, gap: number, before: ReadonlyArray<Point | undefined> = [], glide = Infinity): number {
+  const stepMax = STEP_GLIDES * glide
+  const reach = ring([0.25, 0.5, 0.75, 0.9, 1].map((k) => Math.min(k * stepMax, 200)), 32)
+  let left = 0
+  sc.units.forEach((u, i) => {
+    const t = sc.tags[i]
+    const item = sc.items[i]
+    if (!u.fish || !t || !item) return
+    const now = breach(i, { x: 0, y: 0 }, t, sc)
+    if (now === 0) return
+    let best: { by: Point; at: Point; cost: number; bad: number } = { by: { x: 0, y: 0 }, at: t, cost: 0, bad: now }
+    // Round where it is now, and round where it was against its fish in the last frame (all the
+    // water it may reach in this frame); nearest first; only a unit caught fast is slid further.
+    const was = before[i]
+    const neck = item.spine[1] ?? item.spine[0] ?? t
+    const around: Array<[Point, Point[]]> = was ? [[t, TAG_MOVES], [{ x: neck.x + was.x, y: neck.y + was.y }, reach]] : [[t, TAG_MOVES]]
+    for (const moves of [FISH_MOVES, FISH_MOVES_WIDE]) {
+      for (const by of moves) {
+        for (const [c, offs] of around) {
+          for (const off of offs) {
+            const cost = Math.hypot(c.x + off.x - t.x, c.y + off.y - t.y) + 6 * Math.hypot(by.x, by.y)
+            if (best.bad === 0 && cost >= best.cost) continue
+            const at = { x: c.x + by.x + off.x, y: c.y + by.y + off.y }
+            // Against its fish, a tag never moves further in a frame than STEP_GLIDES glides: it moves, it never jumps.
+            if (was && Math.hypot(at.x - neck.x - by.x - was.x, at.y - neck.y - by.y - was.y) > stepMax) continue
+            // And it never strays far from its fish.
+            if (bandAt(item, gap, { x: at.x - by.x, y: at.y - by.y }) > MAX_BAND) continue
+            const bad = breach(i, by, at, sc)
+            if (bad < best.bad || (bad === best.bad && cost < best.cost)) best = { by, at, cost, bad }
+          }
+        }
+      }
+      if (best.bad === 0) break
+    }
+    if (best.bad > 0) left += 1
+    if (best.at === t) return
+    shiftUnit(u, best.by)
+    const spine = item.spine.map((p) => ({ x: p.x + best.by.x, y: p.y + best.by.y }))
+    const moved = { ...item, spine }
+    sc.items[i] = moved
+    sc.tags[i] = { x: best.at.x, y: best.at.y, ...leaderOf(moved, best.at.x, best.at.y) }
+    if (u.tag) {
+      u.tag.x = best.at.x
+      u.tag.y = best.at.y
+    }
+    if (memory) rememberPlace(memory, moved, gap, best.at.x, best.at.y)
+  })
+  if (left === 0) return 0
+  // Caught between two: the other fish, its tag with it, slides aside instead (or as well).
+  left = 0
+  const zero = { x: 0, y: 0 }
+  sc.units.forEach((u, i) => {
+    const t = sc.tags[i]
+    if (!u.fish || !t || breach(i, zero, t, sc) === 0) return
+    let best = { j: -1, by: zero, bad: Infinity, cost: 0 }
+    sc.units.forEach((o, j) => {
+      const ot = sc.tags[j]
+      if (j === i || !o.fish || o.pinned || !ot) return
+      const base = breach(i, zero, t, sc) + breach(j, zero, ot, sc)
+      if (base < best.bad) best = { j: -1, by: zero, bad: base, cost: 0 }
+      for (const by of [...FISH_MOVES.slice(1), ...FISH_MOVES_WIDE]) {
+        slide(sc, j, by)
+        const bad = breach(i, zero, sc.tags[i] as TagPlace, sc) + breach(j, zero, sc.tags[j] as TagPlace, sc)
+        slide(sc, j, { x: -by.x, y: -by.y })
+        const cost = Math.hypot(by.x, by.y)
+        if (bad < best.bad || (bad === best.bad && best.j >= 0 && cost < best.cost)) best = { j, by, bad, cost }
+      }
+    })
+    if (best.j >= 0) {
+      slide(sc, best.j, best.by)
+      const it = sc.items[best.j] as TagInput
+      const ot = sc.tags[best.j] as TagPlace
+      if (memory) rememberPlace(memory, it, gap, ot.x, ot.y)
+    }
+    if (breach(i, zero, sc.tags[i] as TagPlace, sc) > 0) left += 1
+  })
+  return left
+}
+
+/** Slides unit `j` whole (fish, tag, leader) by `by`, in the scene too. */
+function slide(sc: Scene, j: number, by: Point) {
+  shiftUnit(sc.units[j] as Unit, by)
+  const t = sc.tags[j]
+  if (t) sc.tags[j] = { x: t.x + by.x, y: t.y + by.y, from: { x: t.from.x + by.x, y: t.from.y + by.y }, to: { x: t.to.x + by.x, y: t.to.y + by.y } }
+  const it = sc.items[j]
+  if (it) sc.items[j] = { ...it, spine: it.spine.map((p) => ({ x: p.x + by.x, y: p.y + by.y })) }
 }
 
 /** Everything a tag keeps clear of, apart from the fish and the other tags. */
@@ -220,19 +597,124 @@ export function obstaclesOf(stage: Stage, fishes: Fish[], states: Record<string,
 
 /** The tag inputs: one per fish, then the stone's. */
 export function tagItems(stage: Stage, fishes: Fish[]): TagInput[] {
-  const items: TagInput[] = fishes.map((f) => ({ name: f.plan.name, spine: spineOf(f), width: f.plan.width, ...stage.tagSize(f.plan.name) }))
+  const items: TagInput[] = fishes.map((f) => ({ name: f.plan.name, spine: spineOf(f), width: f.plan.width, heading: f.heading, ...stage.tagSize(f.plan.name) }))
   const stone = stage.plan.stone
   if (stone) items.push({ name: stone.name, spine: [{ x: stone.x, y: stone.y }], width: 40, ...stage.tagSize(stone.name) })
   return items
 }
 
+const stillTagsOf = (stage: Stage, fishes: Fish[], states: Record<string, AgentState>) => placeTags(tagItems(stage, fishes), obstaclesOf(stage, fishes, states), 14 * stage.k, new Map())
+
+/**
+ * The pose shown before (or without) the animation: each fish at rest, and the whole picture
+ * (fish, tags, leaders) settled so that nothing overlaps: the fish first, then with their tags,
+ * until the tags placed afresh on the settled fish need no more room.
+ */
+export function stillPose(stage: Stage, states: Record<string, AgentState>): Fish[] {
+  const fishes = stage.plan.fish.map((f) => restingFish(f, states[f.name] ?? 'idle', stage.plan.bank))
+  const fx = fixedOf(stage)
+  chooseLeafSides(fishes, states, fx)
+  settle(unitsOf(fishes, states, null, null), fx, 80, 400, 400)
+  for (let round = 0; round < 8; round += 1) {
+    const items = tagItems(stage, fishes)
+    const units = unitsOf(fishes, states, items, stillTagsOf(stage, fishes, states))
+    settle(units, fx, 80, 400, 400)
+    if (units.every((u) => u.moved.x === 0 && u.moved.y === 0)) break
+  }
+  return fishes
+}
+
 /** Every tag of a still picture. */
 export function stillTags(stage: Stage, fishes: Fish[], states: Record<string, AgentState>): TagPlace[] {
-  return placeTags(tagItems(stage, fishes), obstaclesOf(stage, fishes, states), 14 * stage.k, new Map())
+  return stillTagsOf(stage, fishes, states)
 }
 
 /** How fast a tag may glide to a new place, in picture units a second. */
-export const TAG_SPEED = 1100
+export const TAG_SPEED = 1600
+
+/**
+ * Right of way: a fish coming to you (blocked) first, then a working one, then the rest. A fish
+ * steers round those with as much right of way as itself and gives way to those with more.
+ */
+function rank(state: AgentState | undefined): number {
+  return state === 'blocked' ? 3 : state === 'working' ? 2 : 1
+}
+
+/** How near (envelope to envelope) one with right of way may come before a fish drifts aside. */
+const YIELD = 35
+
+/** The headings a fish tries, nearest the one it wants first. */
+const TRIES = [0, 0.3, 0.6, 0.9, 1.2, 1.55, 1.9, 2.3, 2.7, Math.PI]
+
+/** Where the fixed things push a disc of a fish's breadth at `p` (null when it is clear); `w` the fish's half-width. */
+function fixedAtDisc(p: Disc, fx: Fixed, w: number): Point | null {
+  const d = new Deepest()
+  for (const z of fx.discs) d.take(pushDiscDisc(p, z, CLEAR))
+  for (const b of fx.boxes) d.take(pushDiscBox(p, b, CLEAR))
+  for (const b of fx.walls) d.take(pushDiscBox(p, b, 0))
+  d.take(pushBoxIn({ x: p.x, y: p.y, w: 0, h: 0 }, fx.view, HEAD_IN + w))
+  return d.best
+}
+
+/**
+ * A working fish's lane: the largest figure of eight, nearest its home, whose every point keeps
+ * the fish's breadth (fins out) clear of the pads, their labels, the panels and the picture's
+ * edge, and clear of where the other fish rest. Its laps then never press it against anything.
+ */
+export function laneOf(fish: Fish, others: ReadonlyArray<Fish>, fx: Fixed): Lane {
+  const w = fish.plan.width
+  const r = w * 2.35 + 4
+  const home = fish.plan.home
+  const rests = others.map((o) => ({ x: o.plan.home.x, y: o.plan.home.y, r: bodyLength(o.plan) * 0.55 }))
+  const radii = lapRadii(fish.plan)
+  let best = { x: home.x, y: home.y, r: radii.max }
+  let bestCost = Infinity
+  for (let i = 0; i <= 3; i += 1) {
+    const size = radii.max + ((radii.min - radii.max) * i) / 3
+    for (const dy of [0, -25, 25, -50, 50, -75, 75, -100, 100]) {
+      for (const dx of [0, -30, 30, -60, 60, -90, 90, -120, 120]) {
+        const lane = { x: home.x + dx, y: home.y + dy, r: size }
+        let pen = 0
+        for (let i = 0; i < 40; i += 1) {
+          const at = loopPoint(lane, (i / 40) * Math.PI * 2)
+          const d = { ...at, r }
+          const q = fixedAtDisc(d, fx, w)
+          if (q) pen += Math.hypot(q.x, q.y)
+          for (const o of rests) pen += Math.max(0, o.r + r - Math.hypot(o.x - at.x, o.y - at.y)) * 0.25
+        }
+        const cost = pen * 1e3 + (radii.max - size) * 2 + Math.hypot(dx, dy)
+        if (cost < bestCost) {
+          bestCost = cost
+          best = lane
+        }
+      }
+    }
+    if (bestCost < 1e3) break
+  }
+  return best
+}
+
+/**
+ * A fish that has just become done opens its leaf on the side with open water (the leaf is part
+ * of it: it must not land on a label); one that is no longer done drops its choice.
+ */
+function chooseLeafSides(fishes: Fish[], states: Record<string, AgentState>, fx: Fixed) {
+  for (const f of fishes) {
+    if ((states[f.plan.name] ?? 'idle') !== 'done') {
+      f.leafSide = undefined
+      continue
+    }
+    if (f.leafSide !== undefined) continue
+    const room = (side: number) => {
+      f.leafSide = side
+      const at = leafSpot(f)
+      const p = fixedAtDisc({ x: at.x, y: at.y, r: f.plan.width * 1.25 }, fx, 0)
+      return p ? Math.hypot(p.x, p.y) : 0
+    }
+    const left = room(1)
+    f.leafSide = room(-1) < left ? -1 : 1
+  }
+}
 
 /** The animated school: `advance` is one frame. */
 export class School {
@@ -240,8 +722,16 @@ export class School {
   /** Each tag's slot between frames (tags.ts). */
   readonly memory = new Map<string, TagMemory>()
   clock = 0
-  /** The tags' boxes in the last frame: other fish keep out of them. */
-  tagBoxes = new Map<string, Box>()
+  /** The units in the last frame: what each fish steers round. */
+  private units: Unit[] = []
+  /** The side each fish last turned to, to go round something (it keeps to it). */
+  private side = new Map<string, number>()
+  /** The picture the lanes were fitted to. */
+  private laneKey = ''
+  /** The states of this frame. */
+  private states: Record<string, AgentState> = {}
+  /** Each tag against its fish's neck (spine[1]) at the end of the last frame. */
+  private necks: Array<Point | undefined> = []
 
   constructor(start: Fish[]) {
     // Each fish's home is where it rests clear of the pads and labels at this size (the still
@@ -249,20 +739,130 @@ export class School {
     this.fishes = start.map((f) => ({ ...f, plan: { ...f.plan, home: { x: f.x, y: f.y } }, segs: f.segs.map((p) => ({ ...p })) }))
   }
 
-  /** Swims every fish `dt` seconds, keeps them clear, and places the tags. `steer` may turn an idle fish (the pointer). */
+  /**
+   * The way round what lies ahead: of the headings near the one wanted, the first whose path
+   * (a fin's breadth wide, most of a body length ahead) is clear of the pads, labels, panels and
+   * the other units; nearest first, and on the side it turned to last. With no clear way it takes
+   * the least crowded and slows.
+   */
+  private avoider(fx: Fixed) {
+    return (fish: Fish, wanted: number, target: Point) => {
+      const mine = rank(this.states[fish.plan.name])
+      // It steers round those with as much right of way as itself; the others give way to it.
+      const others = this.units.filter((u) => u.fish && u.fish !== fish && rank(this.states[u.fish.plan.name]) >= mine)
+      const w = fish.plan.width
+      const r = w * 2.35
+      const fixedAt = (p: Disc) => fixedAtDisc(p, fx, w)
+      // Giving way: with one that has right of way close by, it drifts aside, away from it.
+      let aim = { ...target }
+      for (const o of others) {
+        if (!o.fish || rank(this.states[o.fish.plan.name]) <= mine) continue
+        let gap = Infinity
+        let from = { x: 0, y: 0 }
+        for (const e of o.discs) {
+          const g = Math.hypot(e.x - fish.x, e.y - fish.y) - e.r - r
+          if (g < gap) {
+            gap = g
+            from = e
+          }
+        }
+        // Never further than about a body length from its own place: the others pass it, it does not flee.
+        if (gap < YIELD && Math.hypot(fish.x - fish.plan.home.x, fish.y - fish.plan.home.y) < 140) {
+          const l = Math.hypot(fish.x - from.x, fish.y - from.y) || 1
+          const k = (YIELD - gap) / YIELD
+          aim = { x: aim.x * (1 - k) + (fish.x + ((fish.x - from.x) / l) * 70) * k, y: aim.y * (1 - k) + (fish.y + ((fish.y - from.y) / l) * 70) * k }
+        }
+      }
+      // A target in a pad, a label or a panel is taken to the nearest open water beside it.
+      let goal = { x: aim.x, y: aim.y, r }
+      for (let i = 0; i < 12; i += 1) {
+        const p = fixedAt(goal)
+        if (!p) break
+        goal = { x: goal.x + p.x * 1.05, y: goal.y + p.y * 1.05, r }
+      }
+      const want = goal.x !== target.x || goal.y !== target.y ? Math.atan2(goal.y - fish.y, goal.x - fish.x) : wanted
+      // It looks as far ahead as it swims in about a second, and never past where it is going.
+      const far = Math.min(w + Math.max(fish.speed, 10) * 1.1, Math.hypot(goal.x - fish.x, goal.y - fish.y) + w)
+      const ahead = [w * 0.8, (w * 0.8 + far) / 2, far]
+      // How crowded a heading is: by fixed things, and by the bodies and tags of those it steers round.
+      const crowd = (a: number) => {
+        let n = 0
+        for (const s of ahead) {
+          const p = { x: fish.x + Math.cos(a) * s, y: fish.y + Math.sin(a) * s, r }
+          n += len(fixedAt(p))
+          for (const o of others) {
+            for (const e of o.discs) n += len(pushDiscDisc(p, e, FISH_GAP + w))
+            if (o.tag) n += len(pushDiscBox(p, o.tag, TAG_GAP * fx.k + w))
+          }
+        }
+        return n
+      }
+      const name = fish.plan.name
+      const side = this.side.get(name) ?? 1
+      let best = { heading: want, crowd: Infinity }
+      for (const d of TRIES) {
+        for (const sign of d === 0 ? [1] : [side, -side]) {
+          const a = want + d * sign
+          const c = crowd(a)
+          if (c < best.crowd) best = { heading: a, crowd: c }
+          if (c === 0) {
+            if (d > 0) this.side.set(name, sign)
+            return { heading: a, pace: 1 }
+          }
+        }
+      }
+      // No way clear: it waits, turning towards the least crowded way, until one opens.
+      return { heading: best.heading, pace: 0.2 }
+    }
+  }
+
+  /** Swims every fish `dt` seconds, places the tags, and keeps every unit in its own water. `steer` may turn an idle fish (the pointer). */
   advance(dt: number, states: Record<string, AgentState>, stage: Stage, steer?: (fishes: Fish[], dt: number) => void): { spines: Point[][]; tags: TagPlace[] } {
     this.clock += dt
+    this.states = states
+    // A picture placed afresh (Pond.vue clears the memory when the picture changes size) has no last frame to keep to.
+    if (this.memory.size === 0) this.necks = []
+    const fx = fixedOf(stage)
     const root = this.fishes.find((f) => f.plan.isRoot)
+    // Each picture size has its own open water: the working lanes are fitted to it once.
+    const key = `${stage.k}|${stage.view.x.toFixed(1)}|${stage.view.w.toFixed(1)}|${stage.view.h.toFixed(1)}|${stage.keepOut.map((b) => `${b.x.toFixed(0)},${b.y.toFixed(0)},${b.w.toFixed(0)},${b.h.toFixed(0)}`).join(';')}`
+    if (key !== this.laneKey) {
+      this.laneKey = key
+      for (const f of this.fishes) f.lane = laneOf(f, this.fishes.filter((o) => o !== f), fx)
+    }
+    chooseLeafSides(this.fishes, states, fx)
+    const avoid = this.avoider(fx)
+    const headings = this.fishes.map((f) => f.heading)
     for (const fish of this.fishes) {
-      step(fish, states[fish.plan.name] ?? 'idle', this.clock, dt, stage.plan.bank, root && root !== fish ? { x: root.x, y: root.y } : null)
+      step(fish, states[fish.plan.name] ?? 'idle', this.clock, dt, stage.plan.bank, root && root !== fish ? { x: root.x, y: root.y } : null, avoid)
     }
     steer?.(this.fishes, dt)
-    separate(this.fishes, dt)
-    // In motion a fish is moved at most 3 units a frame by the search: it slides, it never jumps.
-    keepClear(this.fishes, states, stage, 6, 3, this.tagBoxes)
     const items = tagItems(stage, this.fishes)
+    this.fishes.forEach((f, i) => {
+      const d = f.heading - (headings[i] ?? f.heading)
+      ;(items[i] as TagInput).turned = Math.atan2(Math.sin(d), Math.cos(d))
+    })
     const tags = placeTags(items, obstaclesOf(stage, this.fishes, states), 14 * stage.k, this.memory, TAG_SPEED * dt)
-    this.tagBoxes = new Map(items.map((it, i) => [it.name, { x: tags[i]?.x ?? 0, y: tags[i]?.y ?? 0, w: it.w, h: it.h }]))
-    return { spines: items.slice(0, this.fishes.length).map((i) => i.spine), tags }
+    const units = unitsOf(this.fishes, states, items, tags)
+    // In motion a unit is moved at most a few units a frame: it slides, it never jumps.
+    settle(units, fx, 8, 1.5, 4)
+    units.forEach((u, i) => {
+      const t = tags[i]
+      if (!u.fish || !t || (u.moved.x === 0 && u.moved.y === 0)) return
+      const by = u.moved
+      tags[i] = { x: t.x + by.x, y: t.y + by.y, from: { x: t.from.x + by.x, y: t.from.y + by.y }, to: { x: t.to.x + by.x, y: t.to.y + by.y } }
+      shiftRemembered(this.memory, u.fish.plan.name, by)
+    })
+    // The last word: whatever still breaks the rule is put right by the smallest change that keeps it.
+    const fresh = tagItems(stage, this.fishes)
+    repair({ units, items: fresh, tags, fx, ob: obstaclesOf(stage, this.fishes, states) }, this.memory, 14 * stage.k, this.necks, TAG_SPEED * dt)
+    // Each tag against its fish's neck, for the next frame's bound on how far it may move.
+    this.necks = this.fishes.map((f, i) => {
+      const neck = spineOf(f)[1] as Point
+      const t = tags[i] as TagPlace
+      return { x: t.x - neck.x, y: t.y - neck.y }
+    })
+    this.units = units
+    return { spines: this.fishes.map((f) => spineOf(f)), tags }
   }
 }
