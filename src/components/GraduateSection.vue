@@ -126,7 +126,14 @@ onBeforeUnmount(() => {
             <p class="cmd-line"><code>{{ commands.graduate }}</code></p>
             <button v-if="motion" type="button" class="again" @click="play"><span aria-hidden="true">↻</span> {{ t.graduate.replay }}</button>
           </div>
-          <figcaption class="still" :class="{ shown: done }" aria-live="polite">{{ done ? t.graduate.still : '' }}</figcaption>
+          <!--
+            The caption's words appear when the sequence ends; an invisible copy in the same cell
+            holds their room from the first paint at every width, so nothing below moves then.
+          -->
+          <figcaption class="still" :class="{ shown: done }" aria-live="polite">
+            <span class="still-room" aria-hidden="true">{{ t.graduate.still }}</span>
+            <span class="still-words">{{ done ? t.graduate.still : '' }}</span>
+          </figcaption>
         </figure>
       </div>
 
@@ -304,15 +311,25 @@ onBeforeUnmount(() => {
 }
 
 .still {
-  min-height: 3em;
+  display: grid;
   padding-left: 0.9rem;
+  /* The rule is there from the start (unseen), so the words' width never changes when it shows. */
+  border-left: 2px solid transparent;
   color: var(--ink-2);
   font-size: var(--step--1);
   line-height: 1.5;
 }
 
+.still > span {
+  grid-area: 1 / 1;
+}
+
+.still-room {
+  visibility: hidden;
+}
+
 .still.shown {
-  border-left: 2px solid var(--teal);
+  border-left-color: var(--teal);
 }
 
 @media (min-width: 1100px) {

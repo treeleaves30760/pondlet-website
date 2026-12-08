@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import RichText from './RichText.vue'
 import Shore from './Shore.vue'
 import TermText from './TermText.vue'
@@ -35,8 +35,12 @@ const blocks: Record<string, Block[]> = {
 
 // Drawn from the start (the section hydrates on the first click or focus in it, and Vue replays
 // that click, so the first press of Copy copies); hidden after mount where there is no clipboard.
+// A press says "Copied" on the button for a moment, and in one polite live region beside the
+// buttons: a button's own content is not read out as it changes (its name is its aria-label,
+// and its children are presentational), so the region is what a screen reader announces.
 const canCopy = ref(true)
 const copied = ref<string | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
   canCopy.value = typeof navigator !== 'undefined' && Boolean(navigator.clipboard)
 })
@@ -44,8 +48,12 @@ onMounted(() => {
 async function copy(id: string, text: string) {
   try {
     await navigator.clipboard.writeText(text)
+    // Emptied first, so a second press of the same button is announced again.
+    copied.value = null
+    await nextTick()
     copied.value = id
-    setTimeout(() => {
+    clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
       if (copied.value === id) copied.value = null
     }, 1800)
   } catch {
@@ -89,10 +97,24 @@ function onKey(e: KeyboardEvent) {
   select(next, true)
 }
 
-function fromHash() {
+/*
+ * The address names the step: on mount (the section hydrates at once when the page opens on, or
+ * is sent to, a #step- address: HomePage.vue) and on every later change of it (a link, the
+ * history). When it changes after hydration, the step it names was hidden as the browser went to
+ * it, so the browser did not scroll: the step is brought into view once it is shown.
+ */
+function fromHash(e?: Event) {
   const m = /^#step-(.+)$/.exec(location.hash)
   const i = m ? ids.indexOf(m[1] ?? '') : -1
-  if (i >= 0) active.value = i
+  if (i < 0) return
+  active.value = i
+  if (e) {
+    void nextTick(() => {
+      const panel = document.getElementById(`step-${ids[i]}`)
+      const r = panel?.getBoundingClientRect()
+      if (panel && r && (r.top < 0 || r.top > innerHeight * 0.6)) panel.scrollIntoView({ block: 'start' })
+    })
+  }
 }
 
 onMounted(() => {
@@ -113,10 +135,12 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
 
       <!--
         The eight steps are stepping stones across a stream, and the step you stand on is open in
-        the terminal on the near bank. The stones are tabs and links to each step's anchor, so a deep
-        link (#step-run) works before the section hydrates: CSS shows the :target step. Once
+        the terminal on the near bank. The stones are tabs and links to each step's anchor. A deep
+        link (#step-run) hydrates the section at once, so the counter and the selected tab follow
+        it; until the code has arrived, CSS shows the :target step and lights its stone. Once
         hydrated, they follow the tabs pattern (arrow keys, Home, End; roving focus). Without
-        script the stream is not drawn and every step stands in order.
+        script the stream is not drawn and every step stands in order (the browser goes to the
+        step the address names).
       -->
       <div class="window" :class="{ hydrated }">
         <div class="stream">
@@ -179,7 +203,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
                       :aria-label="`${t.start.copy}: ${b.cmds.join(' && ')}`"
                       @click="copy(`${s.id}-${k}`, b.cmds.join('\n'))"
                     >
-                      <span aria-live="polite">{{ copied === `${s.id}-${k}` ? t.start.copied : t.start.copy }}</span>
+                      {{ copied === `${s.id}-${k}` ? t.start.copied : t.start.copy }}
                     </button>
                   </div>
                   <details v-if="b.out && b.fold" class="fold out">
@@ -197,6 +221,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
           </div>
         </div>
       </div>
+      <p class="visually-hidden" role="status" aria-live="polite">{{ copied ? t.start.copied : '' }}</p>
 
       <div class="after">
         <RichText class="skill" :text="t.start.skill" />

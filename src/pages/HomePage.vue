@@ -15,7 +15,31 @@ const SiteHeader = defineAsyncComponent({ loader: () => import('@/components/Sit
 const TeamSection = defineAsyncComponent({ loader: () => import('@/components/TeamSection.vue'), hydrate: hydrateOnVisible({ rootMargin: '200px' }) })
 const DeliverySection = defineAsyncComponent({ loader: () => import('@/components/DeliverySection.vue'), hydrate: hydrateOnVisible({ rootMargin: '300px' }) })
 const ScreensSection = defineAsyncComponent({ loader: () => import('@/components/ScreensSection.vue'), hydrate: never })
-const StartSection = defineAsyncComponent({ loader: () => import('@/components/StartSection.vue'), hydrate: hydrateOnInteraction(['click', 'focusin']) })
+// Try it: on first use, or at once when the address names one of its steps (#step-run), on load
+// or later, so its counter and selected tab follow the address (CSS alone shows only the step).
+const onUseOrStep: HydrationStrategy = (hydrate, forEach) => {
+  const named = () => location.hash.startsWith('#step-')
+  if (named()) {
+    hydrate()
+    return
+  }
+  const onHash = () => {
+    if (!named()) return
+    teardown()
+    hydrate()
+  }
+  window.addEventListener('hashchange', onHash)
+  const stopUse = hydrateOnInteraction(['click', 'focusin'])(() => {
+    teardown()
+    hydrate()
+  }, forEach)
+  function teardown() {
+    window.removeEventListener('hashchange', onHash)
+    stopUse?.()
+  }
+  return teardown
+}
+const StartSection = defineAsyncComponent({ loader: () => import('@/components/StartSection.vue'), hydrate: onUseOrStep })
 const GraduateSection = defineAsyncComponent({ loader: () => import('@/components/GraduateSection.vue'), hydrate: hydrateOnVisible({ rootMargin: '200px' }) })
 const StatusSection = defineAsyncComponent({ loader: () => import('@/components/StatusSection.vue'), hydrate: never })
 const SiteFooter = defineAsyncComponent({ loader: () => import('@/components/SiteFooter.vue'), hydrate: never })
@@ -75,7 +99,8 @@ useHead({
 <template>
   <a class="skip-link" href="#main">{{ t.skip }}</a>
   <SiteHeader />
-  <main id="main">
+  <!-- tabindex -1: the skip link moves focus into main (not only the next Tab's starting point). -->
+  <main id="main" tabindex="-1">
     <HeroSection />
     <TeamSection />
     <DeliverySection />
@@ -86,3 +111,10 @@ useHead({
   </main>
   <SiteFooter />
 </template>
+
+<style scoped>
+/* main takes focus only from the skip link; the link's own ring has shown where focus went. */
+main:focus {
+  outline: none;
+}
+</style>
