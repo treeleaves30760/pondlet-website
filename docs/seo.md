@@ -56,7 +56,8 @@ validate without errors.
 3. **URL inspection** for `/` and `/zh-tw/`: *Test live URL*, then *Request indexing*.
 4. **Bing Webmaster Tools**: add the site (it can import the Search Console property, or verify
    with a DNS CNAME or an XML file in `public/`), then submit the same sitemap. Bing's index also
-   feeds DuckDuckGo and others.
+   feeds DuckDuckGo and others. The site is verified by `public/BingSiteAuth.xml`, which must not
+   be removed.
 5. After a few days, Search Console's *Pages* report should list both pages as indexed, and the
    *International targeting* signals should show no `hreflang` errors.
 
