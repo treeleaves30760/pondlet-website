@@ -133,6 +133,8 @@ const describe = computed(() => {
       <div id="team-panel" class="panel" role="tabpanel" :aria-labelledby="`team-tab-${current}`">
         <p class="summary">{{ t.team.summaries[current] }}</p>
 
+        <!-- The track is the pond's column above the file; the drawing is pinned inside it only, so the pin ends where the file begins. -->
+        <div class="drawn-track">
         <div class="drawn">
           <div class="mini-pond">
             <Pond
@@ -156,6 +158,7 @@ const describe = computed(() => {
               {{ t.team.legend[program as keyof typeof t.team.legend] ?? program }}
             </li>
           </ul>
+        </div>
         </div>
 
         <div class="terms">
@@ -422,6 +425,11 @@ const describe = computed(() => {
   grid-area: file;
 }
 
+/* Below 1100 px the track is not a box: the drawing takes its place in the panel's grid. */
+.drawn-track {
+  display: contents;
+}
+
 .drawn {
   grid-area: pond;
   display: grid;
@@ -548,9 +556,18 @@ const describe = computed(() => {
       grid-area: 5 / 1;
     }
 
-    .drawn {
+    /*
+     * A sticky element is held inside its parent, and the panel's box runs down past the file, so
+     * the drawing used to ride down over the listing. It is pinned inside its own track instead: the
+     * column beside the words, ending where the file begins.
+     */
+    .drawn-track {
+      display: block;
       grid-area: 1 / 2 / 7 / 3;
-      align-self: start;
+      align-self: stretch;
+    }
+
+    .drawn {
       position: sticky;
       top: 4.5rem;
     }

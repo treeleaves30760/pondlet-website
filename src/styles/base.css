@@ -124,7 +124,19 @@ samp {
   padding: 0.06em 0.32em;
   border-radius: 6px;
   background: color-mix(in oklab, var(--ink) 7%, transparent);
-  overflow-wrap: anywhere;
+  /* Never broken inside: `overflow-wrap: anywhere` split "--path" into "-" / "-path". */
+  white-space: nowrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Inline code in running text (RichText) breaks only at its spaces; each word stays whole. */
+:not(pre) > code.words {
+  white-space: normal;
+}
+
+code.words .w {
+  white-space: nowrap;
 }
 
 ul,
