@@ -15,6 +15,7 @@ import { chapters, endStates, type Chapter } from '@/content/replay'
 import { readTeam } from '@/content/teamfile'
 import { useI18n } from '@/i18n'
 import type { AgentState } from '@/pond/sim'
+import { FIRST_SCREEN_EDGE, measureHeroBoxes } from '@/pond/measure'
 
 const { t } = useI18n()
 const team = readTeam(reviewTeam)
@@ -202,18 +203,22 @@ function autoplay() {
 
 /**
  * The headline, the words and the replay's panel lie over the water on a wide screen: the pond's
- * tags keep clear of them (in CSS pixels from the pond's corner; boxes off the pond are ignored).
+ * fish and tags keep clear of them, its pads' labels clear of their lines, and its tags inside the
+ * first screen (src/pond/measure.ts: in CSS pixels from the pond's corner; boxes off the pond are
+ * ignored). The same code measures them for the tests (scripts/hero-boxes.mjs).
  */
-const keepOut = ref<Array<{ x: number; y: number; w: number; h: number }>>([])
+type CssBox = { x: number; y: number; w: number; h: number }
+const keepOut = ref<CssBox[]>([])
+const ink = ref<CssBox[]>([])
+const visible = ref<CssBox | null>(null)
 let boxes: ResizeObserver | null = null
 function measureKeepOut() {
-  const root = hero.value
-  const pondBox = root?.querySelector('.pond-box')?.getBoundingClientRect()
-  if (!root || !pondBox) return
-  keepOut.value = ['.title', '.text', '.dock']
-    .map((s) => root.querySelector(s)?.getBoundingClientRect())
-    .filter((r): r is DOMRect => Boolean(r))
-    .map((r) => ({ x: r.left - pondBox.left, y: r.top - pondBox.top, w: r.width, h: r.height }))
+  if (!hero.value) return
+  const m = measureHeroBoxes(hero.value, window.matchMedia('(min-width: 1100px)').matches, FIRST_SCREEN_EDGE)
+  if (!m) return
+  keepOut.value = m.keepOut
+  ink.value = m.ink
+  visible.value = m.visible
 }
 
 onMounted(() => {
@@ -280,6 +285,8 @@ const buttonLabel = computed(() => (playing.value ? t.pond.pause : atEnd.value ?
           :paused="frozen"
           show-you
           :keep-out="keepOut"
+          :ink="ink"
+          :first-screen="visible"
           :anchor="0.69"
         />
       </div>
@@ -704,10 +711,11 @@ html[lang='zh-Hant-TW'] .lede {
   margin-bottom: -0.5rem;
 }
 
+/* Room between the tabs (at least 6 px, scripts/first-screen.mjs), so each reads as its own. */
 .chapters {
   display: flex;
   flex: 1 1 auto;
-  gap: 0.2rem;
+  gap: 0.4rem;
   min-width: 0;
 }
 
@@ -748,10 +756,21 @@ html[lang='zh-Hant-TW'] .lede {
   color: var(--teal-ink);
 }
 
+/*
+ * From 641 px the four tabs share one row, each as wide as its words; where the panel is too
+ * narrow for all four on one line (a 1280 × 720 laptop) a name breaks onto a second line inside
+ * its tab, never past it, and the tab stays 2.75rem tall.
+ */
 @media (min-width: 641px) {
   .chapter {
     flex: 1 1 auto;
-    white-space: nowrap;
+    min-width: min-content;
+    padding: 0.25rem 0.55rem 0.45rem;
+    line-height: 1.1;
+  }
+
+  .chapter-title {
+    text-wrap: balance;
   }
 }
 
@@ -1064,7 +1083,7 @@ html[lang='zh-Hant-TW'] .lede {
   .chapters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.2rem;
+    gap: 0.4rem;
   }
 
   .chapter {

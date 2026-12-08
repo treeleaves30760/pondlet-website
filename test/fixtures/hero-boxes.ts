@@ -1,40 +1,125 @@
 /**
- * The hero's pond box and the boxes laid over its water (headline, words, the replay's panel), in
- * CSS pixels from the pond box's top-left corner, by viewport width, for each page. The label rule
- * (test/tags.test.ts) and scripts/tagdebug.ts read them from here.
+ * The hero's pond box and the boxes laid over its water, in CSS pixels from the pond box's top-left
+ * corner, by viewport width, for each page. The label rule (test/tags.test.ts), the choreography
+ * tests and scripts/tagdebug.ts read them from here.
  *
- * MEASURED in Chrome on the built site (round 13, after the panel moved above the fold; reduced
- * motion, web fonts loaded): 360 x 800, 390 x 844, 768 x 1024, 1280 x 720, 1366 x 768, 1440 x 900,
- * 1920 x 1080, 2560 x 1440. Only boxes that lie over the pond are kept (below 1100 px the words and
- * the panel sit above and below the pond, so nothing lies over it).
+ * MEASURED in Chrome on the built site by scripts/hero-boxes.mjs (which wrote this file), with the
+ * page's own code (src/pond/measure.ts): reduced motion, web fonts loaded, at the top of the page,
+ * on screens of 360 x 800, 390 x 844, 768 x 1024, 1280 x 720, 1366 x 768, 1440 x 900, 1920 x 1080, 2560 x 1440. Only boxes
+ * that lie over the pond are kept (below 1100 px the words and the panel sit above and below it).
+ * scripts/first-screen.mjs fails when the page no longer gives these boxes: measure again.
+ *
+ * - keepOut: the headline, the words and the panel, whole (fish and tags keep clear of them);
+ * - ink: what is drawn there line by line (pads and their labels keep clear of it);
+ * - visible: the part of the picture that is the first screen, less its margin (tags stay inside).
  */
 export type Size = { w: number; h: number }
 /** A box in CSS pixels: x, y its top-left corner. */
 export type CssBox = { x: number; y: number; w: number; h: number }
-type Hero = Record<number, { box: Size; keepOut: CssBox[]; measured: boolean }>
+type Hero = Record<number, { box: Size; keepOut: CssBox[]; ink: CssBox[]; visible: CssBox }>
 
 /** The English page. */
 export const HERO: Hero = {
-  360: { box: { w: 360, h: 320 }, keepOut: [], measured: true },
-  390: { box: { w: 390, h: 337.6 }, keepOut: [], measured: true },
-  768: { box: { w: 768, h: 522.2 }, keepOut: [{ x: 30, y: -196, w: 709, h: 204 }], measured: true },
-  1280: { box: { w: 1280, h: 658.9 }, keepOut: [{ x: 43, y: 19, w: 585, h: 122 }, { x: 43, y: 141, w: 585, h: 201 }, { x: 43, y: 366, w: 585, h: 240 }], measured: true },
-  1366: { box: { w: 1366, h: 706.9 }, keepOut: [{ x: 45, y: 20, w: 625, h: 144 }, { x: 45, y: 164, w: 625, h: 207 }, { x: 45, y: 407, w: 625, h: 247 }], measured: true },
-  1440: { box: { w: 1440, h: 838.9 }, keepOut: [{ x: 47, y: 23, w: 660, h: 189 }, { x: 47, y: 212, w: 660, h: 217 }, { x: 47, y: 473, w: 660, h: 313 }], measured: true },
-  1920: { box: { w: 1920, h: 1018.9 }, keepOut: [{ x: 160, y: 27, w: 784, h: 227 }, { x: 160, y: 254, w: 784, h: 231 }, { x: 160, y: 600, w: 784, h: 363 }], measured: true },
-  2560: { box: { w: 2560, h: 1371.2 }, keepOut: [{ x: 497, y: 35, w: 767, h: 303 }, { x: 497, y: 338, w: 767, h: 273 }, { x: 497, y: 917, w: 767, h: 382 }], measured: true },
+  360: {
+    box: { w: 360, h: 320 },
+    keepOut: [{ x: 19, y: -290.5, w: 322.1, h: 294.4 }],
+    ink: [],
+    visible: { x: 0, y: 0, w: 360, h: 320 },
+  },
+  390: {
+    box: { w: 390, h: 337.6 },
+    keepOut: [{ x: 19.7, y: -290.5, w: 350.5, h: 294.4 }],
+    ink: [],
+    visible: { x: 0, y: 0, w: 390, h: 337.6 },
+  },
+  768: {
+    box: { w: 768, h: 522.2 },
+    keepOut: [{ x: 29.6, y: -196.2, w: 708.9, h: 214.3 }],
+    ink: [{ x: 37.5, y: -12.2, w: 588.7, h: 16 }],
+    visible: { x: 0, y: 0, w: 768, h: 522.2 },
+  },
+  1280: {
+    box: { w: 1280, h: 658.9 },
+    keepOut: [{ x: 42.9, y: 13, w: 585.2, h: 132.6 }, { x: 42.9, y: 141.4, w: 585.2, h: 212.5 }, { x: 42.9, y: 365.7, w: 585.2, h: 240.4 }],
+    ink: [{ x: 42.9, y: 13, w: 442.7, h: 51 }, { x: 42.9, y: 53.8, w: 341.5, h: 51 }, { x: 42.9, y: 94.6, w: 257.4, h: 51 }, { x: 42.9, y: 154.4, w: 416.9, h: 22 }, { x: 42.9, y: 179.2, w: 392, h: 22 }, { x: 42.9, y: 204, w: 428.5, h: 22 }, { x: 51.1, y: 300.1, w: 444.2, h: 18 }, { x: 42.9, y: 322.1, w: 166.4, h: 18 }, { x: 42.9, y: 239.9, w: 208.5, h: 47 }, { x: 263.4, y: 239.9, w: 177, h: 47 }, { x: 42.9, y: 365.7, w: 585.2, h: 240.4 }],
+    visible: { x: 12, y: 12, w: 1256, h: 634.9 },
+  },
+  1366: {
+    box: { w: 1366, h: 706.9 },
+    keepOut: [{ x: 45.1, y: 14.1, w: 625.1, h: 154.8 }, { x: 45.1, y: 163.9, w: 625.1, h: 218 }, { x: 45.1, y: 405.9, w: 625.1, h: 248.2 }],
+    ink: [{ x: 45.1, y: 14.1, w: 520.2, h: 59 }, { x: 45.1, y: 62, w: 401.4, h: 59 }, { x: 45.1, y: 109.9, w: 302.5, h: 59 }, { x: 45.1, y: 176.9, w: 444.7, h: 23 }, { x: 45.1, y: 203.4, w: 418.2, h: 23 }, { x: 45.1, y: 229.9, w: 457.1, h: 23 }, { x: 53.4, y: 327.8, w: 447.3, h: 18 }, { x: 45.1, y: 350, w: 167.5, h: 18 }, { x: 45.1, y: 267.4, w: 209.7, h: 47.2 }, { x: 266.8, y: 267.4, w: 178, h: 47.2 }, { x: 45.1, y: 405.9, w: 625.1, h: 248.2 }],
+    visible: { x: 12, y: 12, w: 1342, h: 682.9 },
+  },
+  1440: {
+    box: { w: 1440, h: 838.9 },
+    keepOut: [{ x: 47, y: 15, w: 684.5, h: 204.1 }, { x: 47, y: 212.2, w: 659.5, h: 228.3 }, { x: 47, y: 471.9, w: 659.5, h: 314.2 }],
+    ink: [{ x: 47, y: 15, w: 684.5, h: 78 }, { x: 47, y: 78.1, w: 528.2, h: 78 }, { x: 47, y: 141.1, w: 398.1, h: 78 }, { x: 47, y: 235, w: 483.6, h: 25 }, { x: 47, y: 265.3, w: 454.8, h: 25 }, { x: 47, y: 295.5, w: 497.1, h: 25 }, { x: 55.4, y: 408.6, w: 623, h: 18 }, { x: 47, y: 341.4, w: 210.9, h: 47.4 }, { x: 269.9, y: 341.4, w: 178.9, h: 47.4 }, { x: 47, y: 471.9, w: 659.5, h: 314.2 }],
+    visible: { x: 12, y: 12, w: 1416, h: 814.9 },
+  },
+  1920: {
+    box: { w: 1920, h: 1018.9 },
+    keepOut: [{ x: 159.5, y: 17, w: 821.4, h: 246.4 }, { x: 159.5, y: 254, w: 784.5, h: 241.2 }, { x: 159.5, y: 599.7, w: 784.5, h: 363.2 }],
+    ink: [{ x: 159.5, y: 17, w: 821.4, h: 95 }, { x: 159.5, y: 92.6, w: 633.8, h: 95 }, { x: 159.5, y: 168.3, w: 477.7, h: 95 }, { x: 159.5, y: 279.7, w: 533.6, h: 28 }, { x: 159.5, y: 313.1, w: 501.8, h: 28 }, { x: 159.5, y: 346.5, w: 548.5, h: 28 }, { x: 168.2, y: 463.9, w: 647.8, h: 18 }, { x: 159.5, y: 395.5, w: 217.9, h: 48.5 }, { x: 389.4, y: 395.5, w: 184.7, h: 48.5 }, { x: 159.5, y: 599.7, w: 784.5, h: 363.2 }],
+    visible: { x: 12, y: 12, w: 1896, h: 994.9 },
+  },
+  2560: {
+    box: { w: 2560, h: 1371.2 },
+    keepOut: [{ x: 497.4, y: 22.3, w: 1095.4, h: 327.8 }, { x: 497.4, y: 338, w: 767, h: 280.8 }, { x: 497.4, y: 913.9, w: 767, h: 385.3 }],
+    ink: [{ x: 497.4, y: 22.3, w: 1095.4, h: 126 }, { x: 497.4, y: 123.2, w: 845.2, h: 126 }, { x: 497.4, y: 224.1, w: 637, h: 126 }, { x: 497.4, y: 371.2, w: 642, h: 33 }, { x: 497.4, y: 411.4, w: 603.8, h: 33 }, { x: 497.4, y: 451.6, w: 659.9, h: 33 }, { x: 507.2, y: 585.7, w: 749.3, h: 21 }, { x: 497.4, y: 508.6, w: 250.8, h: 55.3 }, { x: 761.7, y: 508.6, w: 212.3, h: 55.3 }, { x: 497.4, y: 913.9, w: 767, h: 385.3 }],
+    visible: { x: 12, y: 12, w: 2536, h: 1347.2 },
+  },
 }
 
 /** The Chinese page (its headline and words are a little taller). */
 export const HERO_ZH: Hero = {
-  360: { box: { w: 360, h: 320 }, keepOut: [], measured: true },
-  390: { box: { w: 390, h: 337.6 }, keepOut: [], measured: true },
-  768: { box: { w: 768, h: 522.2 }, keepOut: [{ x: 30, y: -215, w: 709, h: 223 }], measured: true },
-  1280: { box: { w: 1280, h: 658.9 }, keepOut: [{ x: 43, y: 19, w: 585, h: 130 }, { x: 43, y: 149, w: 585, h: 195 }, { x: 43, y: 366, w: 585, h: 240 }], measured: true },
-  1366: { box: { w: 1366, h: 706.9 }, keepOut: [{ x: 45, y: 20, w: 625, h: 151 }, { x: 45, y: 171, w: 625, h: 201 }, { x: 45, y: 407, w: 625, h: 247 }], measured: true },
-  1440: { box: { w: 1440, h: 838.9 }, keepOut: [{ x: 47, y: 23, w: 660, h: 192 }, { x: 47, y: 215, w: 660, h: 239 }, { x: 47, y: 473, w: 660, h: 313 }], measured: true },
-  1920: { box: { w: 1920, h: 1018.9 }, keepOut: [{ x: 160, y: 27, w: 784, h: 231 }, { x: 160, y: 258, w: 784, h: 255 }, { x: 160, y: 600, w: 784, h: 363 }], measured: true },
-  2560: { box: { w: 2560, h: 1371.2 }, keepOut: [{ x: 497, y: 35, w: 767, h: 308 }, { x: 497, y: 343, w: 767, h: 302 }, { x: 497, y: 917, w: 767, h: 382 }], measured: true },
+  360: {
+    box: { w: 360, h: 320 },
+    keepOut: [{ x: 19, y: -254.3, w: 322.1, h: 258.2 }],
+    ink: [],
+    visible: { x: 0, y: 0, w: 360, h: 320 },
+  },
+  390: {
+    box: { w: 390, h: 337.6 },
+    keepOut: [{ x: 19.7, y: -224.9, w: 350.5, h: 228.8 }],
+    ink: [],
+    visible: { x: 0, y: 0, w: 390, h: 337.6 },
+  },
+  768: {
+    box: { w: 768, h: 522.2 },
+    keepOut: [{ x: 29.6, y: -214.9, w: 708.9, h: 233 }],
+    ink: [{ x: 37.5, y: -12.2, w: 503.6, h: 16 }],
+    visible: { x: 0, y: 0, w: 768, h: 522.2 },
+  },
+  1280: {
+    box: { w: 1280, h: 658.9 },
+    keepOut: [{ x: 42.9, y: 18, w: 585.2, h: 131.8 }, { x: 42.9, y: 148.9, w: 585.2, h: 205.8 }, { x: 42.9, y: 366.4, w: 585.2, h: 239.7 }],
+    ink: [{ x: 42.9, y: 18, w: 196.4, h: 47 }, { x: 42.9, y: 63.1, w: 218.6, h: 41 }, { x: 42.9, y: 102.8, w: 268.7, h: 47 }, { x: 42.9, y: 163.9, w: 343.1, h: 22 }, { x: 42.9, y: 192.7, w: 394.7, h: 22 }, { x: 42.9, y: 221.5, w: 330.2, h: 22 }, { x: 51.1, y: 323, w: 526, h: 18 }, { x: 42.9, y: 259.3, w: 145.2, h: 50.4 }, { x: 200, y: 259.3, w: 127.7, h: 50.4 }, { x: 42.9, y: 366.4, w: 585.2, h: 239.7 }],
+    visible: { x: 12, y: 12, w: 1256, h: 634.9 },
+  },
+  1366: {
+    box: { w: 1366, h: 706.9 },
+    keepOut: [{ x: 45.1, y: 19.1, w: 625.1, h: 152.8 }, { x: 45.1, y: 171.5, w: 625.1, h: 211.9 }, { x: 45.1, y: 406.8, w: 625.1, h: 247.2 }],
+    ink: [{ x: 45.1, y: 19.1, w: 228.8, h: 54 }, { x: 45.1, y: 71.7, w: 254.8, h: 48 }, { x: 45.1, y: 117.9, w: 313.1, h: 54 }, { x: 45.1, y: 186.5, w: 365.4, h: 23 }, { x: 45.1, y: 217.2, w: 420.5, h: 23 }, { x: 45.1, y: 247.9, w: 351.8, h: 23 }, { x: 53.4, y: 351.5, w: 529.7, h: 18 }, { x: 45.1, y: 287.6, w: 145.9, h: 50.6 }, { x: 203, y: 287.6, w: 128.3, h: 50.6 }, { x: 45.1, y: 406.8, w: 625.1, h: 247.2 }],
+    visible: { x: 12, y: 12, w: 1342, h: 682.9 },
+  },
+  1440: {
+    box: { w: 1440, h: 838.9 },
+    keepOut: [{ x: 47, y: 21, w: 659.5, h: 194.6 }, { x: 47, y: 215.4, w: 659.5, h: 250.6 }, { x: 47, y: 473.1, w: 659.5, h: 313 }],
+    ink: [{ x: 47, y: 21, w: 290.9, h: 69 }, { x: 47, y: 87.8, w: 323.9, h: 61 }, { x: 47, y: 146.6, w: 398, h: 69 }, { x: 47, y: 241.2, w: 396.6, h: 25 }, { x: 47, y: 277.7, w: 456.6, h: 25 }, { x: 47, y: 314.3, w: 382.1, h: 25 }, { x: 55.4, y: 434.1, w: 533, h: 18 }, { x: 47, y: 363.4, w: 146.6, h: 50.8 }, { x: 205.7, y: 363.4, w: 128.9, h: 50.8 }, { x: 47, y: 473.1, w: 659.5, h: 313 }],
+    visible: { x: 12, y: 12, w: 1416, h: 814.9 },
+  },
+  1920: {
+    box: { w: 1920, h: 1018.9 },
+    keepOut: [{ x: 159.5, y: 25, w: 784.5, h: 233.7 }, { x: 159.5, y: 257.8, w: 784.5, h: 265.6 }, { x: 159.5, y: 599.7, w: 784.5, h: 363.2 }],
+    ink: [{ x: 159.5, y: 25, w: 349.1, h: 83 }, { x: 159.5, y: 105.1, w: 388.6, h: 73 }, { x: 159.5, y: 175.7, w: 477.6, h: 83 }, { x: 159.5, y: 287.5, w: 437.1, h: 28 }, { x: 159.5, y: 327.8, w: 503.3, h: 28 }, { x: 159.5, y: 368.2, w: 421.2, h: 28 }, { x: 168.2, y: 492.1, w: 554.3, h: 18 }, { x: 159.5, y: 420.1, w: 151, h: 52.1 }, { x: 322.5, y: 420.1, w: 132.6, h: 52.1 }, { x: 159.5, y: 599.7, w: 784.5, h: 363.2 }],
+    visible: { x: 12, y: 12, w: 1896, h: 994.9 },
+  },
+  2560: {
+    box: { w: 2560, h: 1371.2 },
+    keepOut: [{ x: 497.4, y: 32.3, w: 767, h: 312 }, { x: 497.4, y: 343.1, w: 767, h: 309.9 }, { x: 497.4, y: 917.4, w: 767, h: 381.8 }],
+    ink: [{ x: 497.4, y: 32.3, w: 465.4, h: 111 }, { x: 497.4, y: 140.2, w: 518.2, h: 97 }, { x: 497.4, y: 233.2, w: 636.9, h: 111 }, { x: 497.4, y: 380.3, w: 525.4, h: 33 }, { x: 497.4, y: 428.8, w: 605.1, h: 33 }, { x: 497.4, y: 477.3, w: 506.5, h: 33 }, { x: 507.2, y: 619.9, w: 641.1, h: 21 }, { x: 497.4, y: 538.6, w: 173.3, h: 59.5 }, { x: 684.2, y: 538.6, w: 152, h: 59.5 }, { x: 497.4, y: 917.4, w: 767, h: 381.8 }],
+    visible: { x: 12, y: 12, w: 2536, h: 1347.2 },
+  },
 }
 
 /** Every width the hero is tested at. */
