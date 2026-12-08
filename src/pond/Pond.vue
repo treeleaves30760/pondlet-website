@@ -49,8 +49,12 @@ const props = withDefaults(
      * in CSS pixels from the picture's top-left corner.
      */
     keepOut?: ReadonlyArray<{ x: number; y: number; w: number; h: number }>
+    /** What is drawn over the picture line by line (the hero's words and panel): pad labels keep clear of it. Same units. */
+    ink?: ReadonlyArray<{ x: number; y: number; w: number; h: number }>
+    /** The part of the picture a visitor sees (the hero: its first screen, less a margin): tags stay inside it. Same units. */
+    firstScreen?: { x: number; y: number; w: number; h: number } | null
   }>(),
-  { still: false, highlight: () => ({ kind: 'none' }), showYou: false, seed: 7, paused: false, showStates: true, full: false, anchor: 0.64, keepOut: () => [] },
+  { still: false, highlight: () => ({ kind: 'none' }), showYou: false, seed: 7, paused: false, showStates: true, full: false, anchor: 0.64, keepOut: () => [], ink: () => [], firstScreen: null },
 )
 
 const plan = computed(() => formation(props.team, props.seed))
@@ -70,6 +74,8 @@ const stage = computed<Stage>(() =>
     states: props.states,
     words: props.words,
     keepOut: props.keepOut,
+    ink: props.ink,
+    visible: props.firstScreen ?? undefined,
   }),
 )
 
@@ -116,10 +122,16 @@ function stateWord(name: string) {
   return props.words.states[s] ?? s
 }
 
-/** A pad's label stays inside the picture, with a margin, however close to the edge the pad is. */
-function padLabelX(pad: { x: number; y: number; r: number; channel: string }): string {
-  return padLabelBox(pad, k.value, view.value).x.toFixed(1)
-}
+/**
+ * Each pad's label: inside the picture, with a margin, however close to the edge the pad is, and
+ * clear of the words over the water (tags.ts); its text centred on x, its baseline at y.
+ */
+const padLabels = computed(() =>
+  plan.value.pads.map((pad) => {
+    const b = padLabelBox(pad, k.value, view.value, stage.value.ink)
+    return { x: b.x.toFixed(1), y: (b.y + 15 * k.value * 0.35).toFixed(1) }
+  }),
+)
 
 function padCenter(channel: string): Point | null {
   const pad = plan.value.pads.find((p) => p.channel === channel)
@@ -605,13 +617,13 @@ const stonePath = computed(() => (stoneShape.value ? closedCurve(stoneShape.valu
       </g>
 
       <g class="pads">
-        <g v-for="pad in plan.pads" :key="pad.channel" class="pad" :class="{ lit: isLit('channel', pad.channel) }">
+        <g v-for="(pad, i) in plan.pads" :key="pad.channel" class="pad" :class="{ lit: isLit('channel', pad.channel) }">
           <g class="bob">
             <path class="pad-shadow" :d="lilyPad(pad.x + 5, pad.y + 7, pad.r, pad.angle)" :filter="`url(#${uid}-floor)`" />
             <path class="pad-leaf" :fill="`url(#${uid}-pad)`" :d="lilyPad(pad.x, pad.y, pad.r, pad.angle)" />
             <path class="pad-vein" :d="padVeins(pad.x, pad.y, pad.r, pad.angle)" />
           </g>
-          <text class="pad-label" :x="padLabelX(pad)" :y="(pad.y + pad.r + 22 * k).toFixed(1)" text-anchor="middle">#{{ pad.channel }}</text>
+          <text class="pad-label" :x="padLabels[i]?.x" :y="padLabels[i]?.y" text-anchor="middle">#{{ pad.channel }}</text>
         </g>
       </g>
 

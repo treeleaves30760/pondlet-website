@@ -475,16 +475,26 @@ export function placeTags(items: TagInput[], ob: Obstacles, gap: number, memory:
 
 /* ---------- The boxes the rule keeps clear of ---------- */
 
-/** A pad's label box: below the pad, kept inside the picture. Its text baseline is `y + 0.35 size`. */
-export function padLabelBox(pad: { x: number; y: number; r: number; channel: string }, k: number, view: Box): Box {
+/**
+ * A pad's label box, kept inside the picture. Its text baseline is `y + 0.35 size`, its text centred
+ * on `x`. A pad stays where the team file puts it, so its label goes where it can be read: below
+ * the pad; or, where that lies on what is drawn over the water (`ink`: the hero's words and panel,
+ * centred boxes), beside it away from the words, above it, or beside it on the other side.
+ */
+export function padLabelBox(pad: { x: number; y: number; r: number; channel: string }, k: number, view: Box, ink: ReadonlyArray<Box> = []): Box {
   const size = 15 * k
   const w = (pad.channel.length + 1) * 0.6 * size + 6 * k
+  const h = size * 1.25
   const half = w / 2 + 4 * k
   const lo = view.x + half
   const hi = view.x + view.w - half
   const x = Math.min(Math.max(pad.x, lo), Math.max(lo, hi))
-  const baseline = pad.y + pad.r + 22 * k
-  return { x, y: baseline - size * 0.35, w, h: size * 1.25 }
+  const below = { x, y: pad.y + pad.r + 22 * k - size * 0.35, w, h }
+  if (!ink.length) return below
+  const side = pad.r + 8 * k + w / 2
+  const places = [below, { x: pad.x + side, y: pad.y, w, h }, { x, y: pad.y - pad.r - 10 * k - h / 2, w, h }, { x: pad.x - side, y: pad.y, w, h }]
+  const inView = (b: Box) => b.x - b.w / 2 >= view.x && b.x + b.w / 2 <= view.x + view.w && b.y - b.h / 2 >= view.y && b.y + b.h / 2 <= view.y + view.h
+  return places.find((b) => inView(b) && ink.every((o) => boxIntoBox(b, o, 4 * k) === 0)) ?? below
 }
 
 /** "you" and its mark, at the given scale. */
@@ -497,11 +507,11 @@ export function youBox(you: Point, k: number, word: string): Box {
   return { x: (x0 + x1) / 2, y: you.y - 1 * k, w: x1 - x0, h: 32 * k }
 }
 
-/** Where fish must not swim: each pad (with a rim) and each pad's label. */
-export function padZones(pads: ReadonlyArray<{ x: number; y: number; r: number; channel: string }>, k: number, view: Box): { discs: Disc[]; boxes: Box[] } {
+/** Where fish must not swim: each pad (with a rim) and each pad's label (placed clear of `ink`, padLabelBox). */
+export function padZones(pads: ReadonlyArray<{ x: number; y: number; r: number; channel: string }>, k: number, view: Box, ink: ReadonlyArray<Box> = []): { discs: Disc[]; boxes: Box[] } {
   return {
     discs: pads.map((p) => ({ x: p.x, y: p.y, r: p.r + 6 })),
-    boxes: pads.map((p) => padLabelBox(p, k, view)),
+    boxes: pads.map((p) => padLabelBox(p, k, view, ink)),
   }
 }
 

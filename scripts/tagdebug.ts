@@ -25,6 +25,8 @@ export function tagDebug(width: number, locale: 'en' | 'zh-TW', times: number[])
     states,
     words: { you: MESSAGES[locale].pond.youHere, states: MESSAGES[locale].pond.states as Record<string, string> },
     keepOut: h.keepOut,
+    ink: h.ink,
+    visible: h.visible,
   })
   const panels: string[] = []
   const draw = (label: string, stage: ReturnType<typeof makeStage>, fishes: ReturnType<typeof stillPose>, tags: TagPlace[], states: Record<string, AgentState>) => {

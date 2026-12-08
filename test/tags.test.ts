@@ -21,7 +21,7 @@ import { MESSAGES } from '@/i18n/all'
 import { koiWidth } from '@/pond/geometry'
 import { formation } from '@/pond/formation'
 import { spineOf, type AgentState, type Fish } from '@/pond/sim'
-import { bodyOf, makeStage, obstaclesOf, School, stillPose, stillTags, TAG_SPEED, type Stage, type StageInput } from '@/pond/school'
+import { bodyOf, makeStage, obstaclesOf, School, stillPose, stillTags, TAG_SPEED, toPlane, viewOf, type Stage, type StageInput } from '@/pond/school'
 import { fishDiscs, padLabelBox, type Box, type Disc, type TagPlace } from '@/pond/tags'
 import { HERO, HERO_WIDTHS, HERO_ZH, type Size } from './fixtures/hero-boxes'
 
@@ -50,7 +50,14 @@ function heroInput(width: number, locale: (typeof LOCALES)[number], states: Reco
   const h = (locale === 'zh-TW' ? HERO_ZH : HERO)[width]!
   // The hero's "you" is the plate "you are here" (HeroSection.vue passes pond.youHere).
   const w = { ...words(locale), you: MESSAGES[locale].pond.youHere }
-  return { plan: formation(readTeam(teamFiles['review-team']), 7), box: h.box, full: true, anchor: 0.69, showStates: true, showYou: true, states, words: w, keepOut: h.keepOut }
+  return { plan: formation(readTeam(teamFiles['review-team']), 7), box: h.box, full: true, anchor: 0.69, showStates: true, showYou: true, states, words: w, keepOut: h.keepOut, ink: h.ink, visible: h.visible }
+}
+
+/** A box in CSS pixels over the hero's picture, in picture units, its x, y the top-left corner. */
+function heroPlane(width: number, locale: (typeof LOCALES)[number], r: { x: number; y: number; w: number; h: number }): Box | null {
+  const h = (locale === 'zh-TW' ? HERO_ZH : HERO)[width]!
+  const p = toPlane(r, h.box, viewOf(h.box, true, 0.69), true)
+  return p && { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }
 }
 
 function teamInput(name: keyof typeof teamFiles, width: number): StageInput {
@@ -130,7 +137,7 @@ interface Moment {
 }
 
 /** Every way a moment breaks the rule, as readable lines (empty when it holds). */
-function check(stage: Stage, fishes: Fish[], tags: TagPlace[], states: Record<string, AgentState>): Moment {
+function check(stage: Stage, fishes: Fish[], tags: TagPlace[], states: Record<string, AgentState>, visible: Box | null = null): Moment {
   const out: string[] = []
   const names = [...fishes.map((f) => f.plan.name), ...(stage.plan.stone ? [stage.plan.stone.name] : [])]
   const boxes = tags.map((t, i) => ({ x: t.x, y: t.y, ...stage.tagSize(names[i] as string) }))
@@ -139,6 +146,7 @@ function check(stage: Stage, fishes: Fish[], tags: TagPlace[], states: Record<st
   boxes.forEach((b, i) => {
     const n = names[i]
     if (!inside(b, stage.view)) out.push(`${n}: tag leaves the picture`)
+    else if (visible && !inside(b, visible)) out.push(`${n}: tag leaves the visible first screen`)
     fishes.forEach((f, j) => {
       if (envelopes[j]!.some((d) => discInBox(d, b))) out.push(`${n}: tag on fish ${f.plan.name}`)
     })
@@ -178,7 +186,7 @@ function check(stage: Stage, fishes: Fish[], tags: TagPlace[], states: Record<st
     if (!inside({ x: head.x, y: head.y, w: 0, h: 0 }, stage.view)) out.push(`${f.plan.name}: fish leaves the picture`)
   }
   for (const pad of stage.plan.pads) {
-    const label = padLabelBox(pad, stage.k, stage.view)
+    const label = padLabelBox(pad, stage.k, stage.view, stage.ink)
     if (!inside(label, stage.view)) out.push(`#${pad.channel}: label leaves the picture`)
     for (const f of fishes) {
       const body = bodyOf(f, states[f.plan.name] ?? 'idle')
@@ -206,8 +214,44 @@ describe('the label rule, in every still picture', () => {
           const states = endStates(c)
           const stage = makeStage(heroInput(width, locale, states))
           const fishes = stillPose(stage, states)
-          expect(check(stage, fishes, stillTags(stage, fishes, states), states).breaches, c.id).toEqual([])
+          expect(check(stage, fishes, stillTags(stage, fishes, states), states, heroPlane(width, locale, visibleOf(width, locale))).breaches, c.id).toEqual([])
         }
+      })
+    }
+  }
+})
+
+const visibleOf = (width: number, locale: (typeof LOCALES)[number]) => (locale === 'zh-TW' ? HERO_ZH : HERO)[width]!.visible
+
+/**
+ * Pads are channels: they stay where the team file puts them, and do not swim out of the way. Each
+ * pad and its label keeps clear of what is drawn over the water (the headline's lines, the lede's,
+ * the buttons, the status line and its link, the panel: `ink` in the fixture, measured in Chrome),
+ * and of "you", at every width, in both languages. The labels are the model's own (what the fish
+ * and tags keep clear of, and what Pond.vue draws).
+ */
+describe('pads and their labels keep clear of the words and the panel', () => {
+  for (const width of HERO_WIDTHS) {
+    for (const locale of LOCALES) {
+      it(`${locale} at ${width}`, () => {
+        const h = (locale === 'zh-TW' ? HERO_ZH : HERO)[width]!
+        const stage = makeStage(heroInput(width, locale, {}))
+        const pads = stage.plan.pads
+        const labels = obstaclesOf(stage, [], {}).boxes.slice(0, pads.length)
+        const ink = h.ink.map((r) => heroPlane(width, locale, r)).filter((b): b is Box => b !== null)
+        const you = stage.keepOut[stage.keepOut.length - 1]!
+        const found: string[] = []
+        pads.forEach((pad, i) => {
+          const label = labels[i]!
+          ink.forEach((b, j) => {
+            const c = { x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h }
+            if (boxInBox(label, c)) found.push(`#${pad.channel}: its label on ink box ${j}`)
+            if (discInBox({ x: pad.x, y: pad.y, r: pad.r }, c)) found.push(`#${pad.channel}: the pad on ink box ${j}`)
+          })
+          if (boxInBox(label, you)) found.push(`#${pad.channel}: its label on "you"`)
+          if (!inside(label, stage.view)) found.push(`#${pad.channel}: its label leaves the picture`)
+        })
+        expect(found).toEqual([])
       })
     }
   }
@@ -221,6 +265,7 @@ describe('the label rule, through the hero replay', () => {
         let states: Record<string, AgentState> = endStates(chapters[0]!)
         let stage = makeStage(heroInput(width, locale, states))
         const school = new School(stillPose(stage, states))
+        const visible = heroPlane(width, locale, visibleOf(width, locale))
 
         const found: string[] = []
         let frames = 0
@@ -247,7 +292,7 @@ describe('the label rule, through the hero replay', () => {
                   if (p) worstStep = Math.max(worstStep, Math.hypot(t.x - a.x - (p.x - anchors[i]!.x), t.y - a.y - (p.y - anchors[i]!.y)))
                   last[i] = { x: t.x, y: t.y }
                 })
-                const now = check(stage, school.fishes, tags, states)
+                const now = check(stage, school.fishes, tags, states, visible)
                 finDepth = Math.max(finDepth, now.finDepth)
                 if (now.leaderOverFish) leaderOverFish += 1
                 for (const b of now.breaches) found.push(`${c.id} t=${school.clock.toFixed(2)}: ${b}`)

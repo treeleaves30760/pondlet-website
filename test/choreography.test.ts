@@ -17,7 +17,7 @@ import { HERO, HERO_ZH } from './fixtures/hero-boxes'
 function input(width: number, locale: 'en' | 'zh-TW', states: Record<string, AgentState>): StageInput {
   const h = (locale === 'zh-TW' ? HERO_ZH : HERO)[width]!
   const words = { you: MESSAGES[locale].pond.youHere, states: MESSAGES[locale].pond.states as Record<string, string> }
-  return { plan: formation(readTeam(teamFiles['review-team']), 7), box: h.box, full: true, anchor: 0.69, showStates: true, showYou: true, states, words, keepOut: h.keepOut }
+  return { plan: formation(readTeam(teamFiles['review-team']), 7), box: h.box, full: true, anchor: 0.69, showStates: true, showYou: true, states, words, keepOut: h.keepOut, ink: h.ink, visible: h.visible }
 }
 
 describe('the fish act the transcript', () => {

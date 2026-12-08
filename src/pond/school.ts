@@ -32,6 +32,13 @@ export interface Stage {
   tagSize: (name: string) => { w: number; h: number }
   /** Boxes over the water that tags keep clear of ("you", panels laid over the picture). */
   keepOut: ReadonlyArray<Box>
+  /** What is drawn over the water, line by line (centred boxes): pad labels are placed clear of it. */
+  ink: ReadonlyArray<Box>
+  /**
+   * Where tags may be (x, y the top-left corner): the picture, or on the hero the part of it that
+   * is the visible first screen, less a margin.
+   */
+  frame: Box
 }
 
 /**
@@ -100,6 +107,13 @@ export interface StageInput {
   words: { you: string; states: Record<string, string> }
   /** Boxes over the picture, in CSS pixels from its top-left corner. */
   keepOut: ReadonlyArray<Box>
+  /** What is drawn over the picture line by line (the hero's words and panel), in CSS pixels from its top-left corner. */
+  ink?: ReadonlyArray<Box>
+  /**
+   * The part of the picture a visitor sees (the hero: the first screen, less a margin), in CSS
+   * pixels from its top-left corner: tags stay inside it. Without it, the whole picture.
+   */
+  visible?: Box
 }
 
 /** The word after a tag's name: the state, while the tag is not drawn large (then it is the name alone). */
@@ -109,11 +123,25 @@ export function stateWordOf(input: StageInput, k: number, name: string): string 
   return input.words.states[s] ?? s
 }
 
+/** The part of the view a visitor sees (`visible`, CSS pixels), as a top-left box in picture units: the view where it is not given. */
+function frameOf(visible: Box | undefined, box: { w: number; h: number }, view: Box, full: boolean): Box {
+  // The whole picture seen (a narrow screen's pond): the view itself, not a copy that rounding moves.
+  const whole = !visible || (visible.x <= 0.5 && visible.y <= 0.5 && visible.x + visible.w >= box.w - 0.5 && visible.y + visible.h >= box.h - 0.5)
+  const c = visible && !whole && visible.w > 0 && visible.h > 0 ? toPlane(visible, box, view, full) : null
+  if (!c) return view
+  const x0 = Math.max(view.x, c.x - c.w / 2)
+  const y0 = Math.max(view.y, c.y - c.h / 2)
+  const x1 = Math.min(view.x + view.w, c.x + c.w / 2)
+  const y1 = Math.min(view.y + view.h, c.y + c.h / 2)
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : view
+}
+
 /** Everything the school needs to know about the picture it is drawn in (Pond.vue and the tests). */
 export function makeStage(input: StageInput): Stage {
   const view = viewOf(input.box, input.full, input.anchor)
   const k = scaleOf(input.box, view)
-  const keepOut = input.keepOut.map((r) => toPlane(r, input.box, view, input.full)).filter((b): b is Box => b !== null)
+  const plane = (rs: ReadonlyArray<Box>) => rs.map((r) => toPlane(r, input.box, view, input.full)).filter((b): b is Box => b !== null)
+  const keepOut = plane(input.keepOut)
   if (input.showYou) keepOut.push(youBox(input.plan.you, k, input.words.you))
   const stone = input.plan.stone?.name
   return {
@@ -121,6 +149,8 @@ export function makeStage(input: StageInput): Stage {
     k,
     view,
     keepOut,
+    ink: plane(input.ink ?? []),
+    frame: frameOf(input.visible, input.box, view, input.full),
     tagSize: (name: string) => ({ w: tagWidthOf(name, name === stone ? '' : stateWordOf(input, k, name), input.showStates) * k, h: 26 * k }),
   }
 }
@@ -163,6 +193,8 @@ interface Fixed {
   boxes: Box[]
   walls: Box[]
   view: Box
+  /** Where tags may be (Stage.frame). */
+  frame: Box
   k: number
 }
 
@@ -178,7 +210,7 @@ function fixedOf(stage: Stage): Fixed {
 }
 
 function buildFixed(stage: Stage): Fixed {
-  const zones = padZones(stage.plan.pads, stage.k, stage.view)
+  const zones = padZones(stage.plan.pads, stage.k, stage.view, stage.ink)
   if (stage.plan.stone) zones.discs.push({ x: stage.plan.stone.x, y: stage.plan.stone.y, r: 46 })
   const v = stage.view
   const big = 1e5
@@ -227,7 +259,7 @@ function buildFixed(stage: Stage): Fixed {
       if (x3 > x2 && y3 > y2 && y3 - y2 < NARROW) walls.push({ x: (x2 + x3) / 2, y: (y2 + y3) / 2, w: x3 - x2, h: y3 - y2 })
     }
   }
-  return { discs: zones.discs, boxes, walls, view: v, k: stage.k }
+  return { discs: zones.discs, boxes, walls, view: v, frame: stage.frame, k: stage.k }
 }
 
 /**
@@ -334,6 +366,7 @@ function localOf(fx: Fixed, b: Box, pad: number): Fixed {
     boxes: fx.boxes.filter((o) => within(b, o, pad)),
     walls: fx.walls.filter((o) => within(b, o, pad)),
     view: fx.view,
+    frame: fx.frame,
     k: fx.k,
   }
 }
@@ -376,7 +409,7 @@ function fixedPush(u: Unit, fx: Fixed, by: Point = { x: 0, y: 0 }, parts: 'all' 
     const t = { ...u.tag, x: u.tag.x + by.x, y: u.tag.y + by.y }
     for (const z of fx.discs) out.take(neg(pushDiscBox(z, t, g)))
     for (const b of fx.boxes) out.take(pushBoxBox(t, b, g))
-    out.take(pushBoxIn(t, fx.view, g))
+    out.take(pushBoxIn(t, fx.frame, g))
   }
   for (const d0 of tagToo ? u.line : []) {
     const d = at(d0)
@@ -429,7 +462,7 @@ function fixedDepth(u: Unit, fx: Fixed, by: Point, limit = Infinity): number {
     const t = { x, y, w: u.tag.w, h: u.tag.h }
     for (const z of fx.discs) n += depthDiscBox(z.x, z.y, z.r, t, g)
     for (const b of fx.boxes) n += depthBoxBox(x, y, t.w, t.h, b, g)
-    n += depthOutOf(x, y, t.w, t.h, fx.view, g)
+    n += depthOutOf(x, y, t.w, t.h, fx.frame, g)
   }
   for (const d of u.line) for (const b of fx.boxes) n += depthDiscBox(d.x + by.x, d.y + by.y, d.r, b, 0.5)
   return n
@@ -770,7 +803,7 @@ function slide(sc: Scene, j: number, by: Point) {
 
 /** Everything a tag keeps clear of, apart from the fish and the other tags. */
 export function obstaclesOf(stage: Stage, fishes: Fish[], states: Record<string, AgentState>) {
-  const zones = padZones(stage.plan.pads, stage.k, stage.view)
+  const zones = padZones(stage.plan.pads, stage.k, stage.view, stage.ink)
   const discs: Disc[] = [...zones.discs]
   for (const f of fishes) {
     if ((states[f.plan.name] ?? 'idle') !== 'done') continue
@@ -778,7 +811,8 @@ export function obstaclesOf(stage: Stage, fishes: Fish[], states: Record<string,
     discs.push({ x: at.x, y: at.y, r: f.plan.width * 1.25 })
   }
   if (stage.plan.stone) discs.push({ x: stage.plan.stone.x, y: stage.plan.stone.y, r: 46 })
-  return { discs, boxes: [...zones.boxes, ...stage.keepOut], view: stage.view }
+  // Tags stay inside the part of the picture a visitor sees (on the hero, the first screen).
+  return { discs, boxes: [...zones.boxes, ...stage.keepOut], view: stage.frame }
 }
 
 /** The tag inputs: one per fish, then the stone's. */
