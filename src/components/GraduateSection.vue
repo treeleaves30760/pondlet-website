@@ -41,6 +41,9 @@ const pairs = MAP.map((m, i) => {
   const l = mapLines(m.id)
   return { ...m, i, title: t.graduate.map.find((x) => x.id === m.id)?.title ?? m.id, toml: lines(l.toml), yaml: lines(l.yaml) }
 })
+/** The pair on the page: an agent becoming a creature, the heart of the change; the others fold. */
+const shown = pairs.filter((p) => p.id === 'creature')
+const others = pairs.filter((p) => p.id !== 'creature')
 const gloss = (kind: 'lost' | 'changed' | 'renamed', i: number) => (t.graduate.glosses[kind] as ReadonlyArray<string>)[i] ?? ''
 
 /** The terrarium's clock, in seconds; its end (and the state without script) is END. */
@@ -80,7 +83,8 @@ onMounted(() => {
         observer?.disconnect()
       }
     },
-    { threshold: 0.5 },
+    // It plays once the case is in view below the header (never while its lid is under it).
+    { threshold: 0.75, rootMargin: '-64px 0px 0px 0px' },
   )
   observer.observe(stage.value)
 })
@@ -93,45 +97,61 @@ onBeforeUnmount(() => {
 
 <template>
   <section id="graduate" class="section graduate" aria-labelledby="graduate-title">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="graduate-title">{{ t.graduate.title }}</h2>
-        <RichText :text="t.graduate.lede" />
+    <div class="wrap" :class="{ motion, done }">
+      <!--
+        The opening is the case: the heading and the four steps in a column beside it, and under
+        the case its command and "Again". Drawn to fit the screen below the header, so the whole
+        case is in view whenever the section is.
+      -->
+      <div class="opening">
+        <div class="intro">
+          <div class="section-head">
+            <h2 id="graduate-title">{{ t.graduate.title }}</h2>
+            <RichText :text="t.graduate.lede" />
+          </div>
+          <ol class="steps" :aria-hidden="!motion">
+            <li v-for="(label, i) in t.graduate.steps" :key="i" :class="{ now: motion && !done && phase === i, past: phase > i || done }">
+              <span class="step-n">{{ i + 1 }}</span>{{ label }}
+            </li>
+          </ol>
+        </div>
+        <figure ref="stage" class="stage-figure">
+          <Terrarium
+            :team="team"
+            :time="time"
+            :words="{ roles: t.graduate.stays.roles, channels: t.graduate.stays.channels, wire: t.graduate.stays.wire, limits: t.graduate.stays.limits }"
+            :limits="t.graduate.limits"
+          />
+          <div class="stage-foot">
+            <p class="cmd-line"><code>{{ commands.graduate }}</code></p>
+            <button v-if="motion" type="button" class="again" @click="play"><span aria-hidden="true">↻</span> {{ t.graduate.replay }}</button>
+          </div>
+          <figcaption class="still" :class="{ shown: done }" aria-live="polite">{{ done ? t.graduate.still : '' }}</figcaption>
+        </figure>
       </div>
 
-      <div class="top" :class="{ motion, done }">
-        <div class="stage-col">
-          <figure ref="stage" class="stage-figure">
-            <Terrarium
-              :team="team"
-              :time="time"
-              :words="{ roles: t.graduate.stays.roles, channels: t.graduate.stays.channels, wire: t.graduate.stays.wire, limits: t.graduate.stays.limits }"
-              :limits="t.graduate.limits"
-            />
-            <div class="stage-side">
-              <ol class="steps" :aria-hidden="!motion">
-                <li v-for="(label, i) in t.graduate.steps" :key="i" :class="{ now: motion && !done && phase === i, past: phase > i || done }">
-                  <span class="step-n">{{ i + 1 }}</span>{{ label }}
-                </li>
-              </ol>
-              <figcaption class="still" :class="{ shown: done }" aria-live="polite">{{ done ? t.graduate.still : '' }}</figcaption>
-              <div class="stage-foot">
-                <p class="cmd-line"><code>{{ commands.graduate }}</code></p>
-                <button v-if="motion" type="button" class="again" @click="play">{{ t.graduate.replay }}</button>
-              </div>
+      <!-- One pair of real lines on the page; the other five one disclosure away. -->
+      <div class="map">
+        <h3>{{ t.graduate.mapTitle }}</h3>
+        <p class="files">
+          <code>{{ t.graduate.fromLabel }}</code>
+          <span aria-hidden="true">→</span>
+          <code>{{ t.graduate.toLabel }}</code>
+        </p>
+        <ol>
+          <li v-for="p in shown" :key="p.id">
+            <h4>{{ p.title }}</h4>
+            <div class="pair">
+              <pre class="from"><span v-for="(l, j) in p.toml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
+              <span class="arrow" aria-hidden="true">→</span>
+              <pre class="to"><span v-for="(l, j) in p.yaml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
             </div>
-          </figure>
-        </div>
-
-        <div class="map">
-          <h3>{{ t.graduate.mapTitle }}</h3>
-          <p class="files">
-            <code>{{ t.graduate.fromLabel }}</code>
-            <span aria-hidden="true">→</span>
-            <code>{{ t.graduate.toLabel }}</code>
-          </p>
+          </li>
+        </ol>
+        <details class="fold more-pairs">
+          <summary>{{ t.graduate.morePairs(others.length) }}</summary>
           <ol>
-            <li v-for="p in pairs" :key="p.id" :class="`r${p.i}`">
+            <li v-for="p in others" :key="p.id">
               <h4>{{ p.title }}</h4>
               <div class="pair">
                 <pre class="from"><span v-for="(l, j) in p.toml" :key="j" :class="l.hang">{{ l.text }}</span></pre>
@@ -140,13 +160,13 @@ onBeforeUnmount(() => {
               </div>
             </li>
           </ol>
-        </div>
+        </details>
       </div>
 
       <div class="after">
         <div class="keeps">
           <h3>{{ t.graduate.keepsTitle }}</h3>
-          <ul>
+          <ul class="rise">
             <li v-for="k in t.graduate.keeps" :key="k">{{ k }}</li>
           </ul>
           <h3 class="why-title">{{ t.graduate.whyTitle }}</h3>
@@ -165,7 +185,7 @@ onBeforeUnmount(() => {
 
         <div class="losses">
           <h3>{{ t.graduate.lostTitle }}</h3>
-          <ul class="cards">
+          <ul class="cards rise">
             <li v-for="card in cards" :key="card.line" class="card" :class="`card-${card.kind}`">
               <template v-if="card.kind === 'other'">
                 <p class="said" :lang="locale === 'en' ? undefined : 'en'">{{ card.line }}</p>
@@ -213,85 +233,45 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /*
- * The case is the section's picture: wide, with its four steps, its caption and the command in a
- * column beside it that runs exactly its height. Under it the six pairs of real lines, one row
- * each, read left to right: what the team file said, an arrow, what the terrarium file says.
+ * The opening is one picture: the heading and the four steps on the left, the case on the right,
+ * its command and "Again" under it. The case is drawn to fit the screen below the header (its
+ * labels are measured at the size it is drawn), so it is whole whenever the section is in view.
+ * Then one pair of real lines: what the team file said, an arrow, what the terrarium file says.
  */
-.top {
+.opening {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.intro .section-head {
+  margin: 0;
 }
 
 .stage-figure {
   margin: 0;
   display: grid;
-  gap: 0.9rem;
+  gap: 0.8rem;
+  scroll-margin-top: 4.5rem;
 }
 
-.stage-side {
-  display: grid;
-  gap: 0.9rem;
-  align-content: start;
-}
-
-@media (min-width: 1100px) {
-  .stage-figure {
-    grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
-    gap: var(--space-4);
-    align-items: stretch;
-  }
-
-  .stage-side {
-    grid-template-rows: auto 1fr auto;
-    align-content: stretch;
-    padding-block: var(--space-2);
-  }
-
-  .stage-side .steps {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .stage-side .steps li {
-    padding: 0.55rem 0 0.55rem 0.9rem;
-    border-top: 0;
-    border-left: 3px solid var(--line);
-    font-size: var(--step-0);
-  }
-
-  .stage-side .steps li.past {
-    border-left-color: color-mix(in oklab, var(--teal) 45%, var(--line));
-  }
-
-  .stage-side .steps li.now {
-    border-left-color: var(--teal);
-  }
-
-  .stage-side .step-n {
-    margin-right: 0.6rem;
-  }
-
-  .stage-side .still {
-    align-self: center;
-  }
-
-  .map ol li {
-    display: grid;
-    grid-template-columns: minmax(11rem, 0.42fr) minmax(0, 2fr);
-    gap: var(--space-3);
-    align-items: start;
-  }
-
-  .map h4 {
-    padding-top: 0.55rem;
-    font-size: var(--step-0);
-  }
+/*
+ * Landing on the section (by link, or the header's menu) puts its top 5rem down and its padding
+ * after that: the case, level with the heading, is whole above the screen's bottom edge.
+ */
+.stage-figure :deep(.terrarium) {
+  max-height: calc(100svh - 5rem - var(--space-5) - 1.5rem);
 }
 
 .steps {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
@@ -300,8 +280,6 @@ onBeforeUnmount(() => {
 }
 
 .steps li {
-  display: grid;
-  align-content: start;
   padding-top: 0.5rem;
   border-top: 3px solid var(--line);
   line-height: 1.35;
@@ -318,6 +296,7 @@ onBeforeUnmount(() => {
 }
 
 .step-n {
+  margin-right: 0.6rem;
   font-family: var(--font-code);
   font-variation-settings: 'MONO' 1;
   font-weight: 700;
@@ -336,11 +315,50 @@ onBeforeUnmount(() => {
   border-left: 2px solid var(--teal);
 }
 
+@media (min-width: 1100px) {
+  .opening {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .steps li {
+    padding: 0.5rem 0 0.5rem 0.9rem;
+    border-top: 0;
+    border-left: 3px solid var(--line);
+  }
+
+  .steps li.past {
+    border-left-color: color-mix(in oklab, var(--teal) 45%, var(--line));
+  }
+
+  .steps li.now {
+    border-left-color: var(--teal);
+  }
+
+  .map ol li {
+    display: grid;
+    grid-template-columns: minmax(11rem, 0.42fr) minmax(0, 2fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .map h4 {
+    padding-top: 0.55rem;
+  }
+}
+
+/* Under the case, on its axis: the command that does it, and the way to watch it again. */
 .stage-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 0.6rem 1rem;
 }
 
@@ -349,11 +367,6 @@ onBeforeUnmount(() => {
   color: var(--term-fg);
   padding: 0.35em 0.8em;
   font-size: var(--step--1);
-}
-
-/* The map: one pair of real lines per row; each lights once the lid is down. */
-.map h3 {
-  font-size: var(--step-1);
 }
 
 .again {
@@ -369,6 +382,15 @@ onBeforeUnmount(() => {
 
 .again:hover {
   border-color: var(--teal);
+}
+
+/* The map: one pair of real lines; it lights once the lid is down. */
+.map {
+  margin-top: var(--space-5);
+}
+
+.map h3 {
+  font-size: var(--step-0);
 }
 
 .files {
@@ -396,10 +418,17 @@ onBeforeUnmount(() => {
   color: var(--ink-2);
 }
 
+.more-pairs {
+  margin-top: 0.8rem;
+}
+
+.more-pairs > summary {
+  margin-bottom: 0.8rem;
+}
+
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 2.2rem minmax(0, 1fr);
-  gap: 0;
   border-radius: var(--screen-radius);
   overflow: hidden;
   border: 1px solid var(--screen-edge);
@@ -436,9 +465,6 @@ onBeforeUnmount(() => {
   background: var(--term-bg);
   color: var(--term-fg);
   border-left: 3px solid var(--teal);
-}
-
-.motion .pair .to {
   transition: border-left-color 0.5s ease;
 }
 
@@ -451,37 +477,9 @@ onBeforeUnmount(() => {
 }
 
 @keyframes grad-glow {
-  0% {
-    box-shadow: inset 0 0 0 0 rgb(124 198 185 / 0);
-  }
-
   35% {
     box-shadow: inset 0 0 0 999px rgb(124 198 185 / 0.16);
   }
-
-  100% {
-    box-shadow: inset 0 0 0 999px rgb(124 198 185 / 0);
-  }
-}
-
-.motion.done .map .r1 .to {
-  animation-delay: 0.25s;
-}
-
-.motion.done .map .r2 .to {
-  animation-delay: 0.5s;
-}
-
-.motion.done .map .r3 .to {
-  animation-delay: 0.75s;
-}
-
-.motion.done .map .r4 .to {
-  animation-delay: 1s;
-}
-
-.motion.done .map .r5 .to {
-  animation-delay: 1.25s;
 }
 
 /* In Chinese each lost line carries its gloss above the captured words: that column is wider. */
@@ -501,7 +499,7 @@ onBeforeUnmount(() => {
 
 .keeps h3,
 .losses h3 {
-  font-size: var(--step-1);
+  font-size: var(--step-0);
   margin-bottom: 0.9rem;
 }
 
@@ -629,7 +627,7 @@ onBeforeUnmount(() => {
 }
 
 .card dt {
-  font-size: 0.72rem;
+  font-size: var(--step--1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -708,9 +706,6 @@ details .term {
     margin-inline: calc(-1 * var(--gutter));
   }
 
-  .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 560px) {

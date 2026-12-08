@@ -81,9 +81,11 @@ const svg = ref<SVGSVGElement | null>(null)
 let resize: ResizeObserver | null = null
 onMounted(() => {
   if (!svg.value || typeof ResizeObserver === 'undefined') return
+  // The drawing is capped in height to fit the screen (GraduateSection): it is drawn at whichever
+  // of its width and its height binds, and its labels are sized for that.
   resize = new ResizeObserver(([entry]) => {
-    const width = entry?.contentRect.width ?? 0
-    if (width > 0) min.value = minLabelSize(width / box.value.w)
+    const r = entry?.contentRect
+    if (r && r.width > 0 && r.height > 0) min.value = minLabelSize(Math.min(r.width / box.value.w, r.height / box.value.h))
   })
   resize.observe(svg.value)
 })

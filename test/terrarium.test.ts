@@ -6,6 +6,9 @@
  * a 360 px window (edge to edge, round 12), 709 at 768, 511 at 1100, 675 at 1440 and 782 at 2560. That the svg lies inside
  * its column and the screen is checked in the browser (review/round-10, audit.json).
  *
+ * Every label but the limits (which are on the plinth) lies inside the case's front glass, so none
+ * sticks out past the glass's right-hand edge (round 13; the fifth review saw #approved there).
+ *
  * The finished picture's labels are held at every svg width from 340 to 900 px (whatever window
  * draws it: on a phone it runs from edge to edge, so a 360 px window draws it 360 wide): apart from each other by 4 CSS px and from every outline, pad and the wire's line
  * by 2, and no leader crosses another label or thing.
@@ -20,6 +23,8 @@ import {
   extent,
   floorShapes,
   floorTeam,
+  FRONT,
+  insideCase,
   labelsFor,
   leaderSamples,
   ownedShapes,
@@ -71,6 +76,8 @@ describe('the glass case, finished, at every width', () => {
             if (j > i && overlap(a, b, 4 * unit) > 0) problems.push(`${width}px: ${a.text} touches ${b.text}`)
           })
           if (a.kind === 'limits') return
+          // Inside the front glass: never over the right-hand wall, past the glass's front edge.
+          if (!insideCase(a, 0)) problems.push(`${width}px: ${a.text} lies outside the front glass`)
           if (shapes.some((s) => overlap(a, s, 2 * unit) > 0)) problems.push(`${width}px: ${a.text} touches an outline, a pad or the wire`)
           // A leader may pass over the thing it names (its own koi's outline), nothing else.
           const to = a.leader
@@ -89,6 +96,10 @@ describe('the glass case, finished, at every width', () => {
 })
 
 describe('the glass case', () => {
+  it('has a front glass that is a rectangle on the screen', () => {
+    expect(FRONT.map((p) => Math.round(p.x))).toEqual([Math.round(corners.fl.x), Math.round(corners.fr.x), Math.round(corners.fr.x), Math.round(corners.fl.x)])
+  })
+
   for (const locale of ['en', 'zh-TW'] as const) {
     for (const [window, width] of Object.entries(SVG_WIDTHS)) {
       describe(`${locale}, ${window} px window`, () => {

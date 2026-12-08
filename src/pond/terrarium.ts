@@ -171,6 +171,11 @@ function splitLimits(limits: string): string[] {
 
 /** The case's outline on the screen (floor, back wall and left wall seen as one shape). */
 export const SILHOUETTE: Point[] = [corners.fl, corners.fr, corners.br, up(corners.br, ROOM), up(corners.bl, ROOM), up(corners.fl, ROOM)]
+/**
+ * The case's front glass on the screen. A label lies inside it: never over the right-hand wall,
+ * where it would cross the glass's front edge and read as stuck out of the case.
+ */
+export const FRONT: Point[] = [corners.fl, corners.fr, up(corners.fr, ROOM), up(corners.fl, ROOM)]
 
 function insidePolygon(p: Point, poly: Point[]): boolean {
   let inside = false
@@ -182,7 +187,7 @@ function insidePolygon(p: Point, poly: Point[]): boolean {
   return inside
 }
 
-/** Whether a label's box lies inside the case, `margin` units clear of its outline. */
+/** Whether a label's box lies inside the case's front glass, `margin` units clear of its edges. */
 export function insideCase(l: Pick<Label, 'x' | 'y' | 'w' | 'h'>, margin = 6): boolean {
   const x0 = l.x - l.w / 2 - margin
   const x1 = l.x + l.w / 2 + margin
@@ -193,7 +198,7 @@ export function insideCase(l: Pick<Label, 'x' | 'y' | 'w' | 'h'>, margin = 6): b
     { x: x1, y: y0 },
     { x: x0, y: y1 },
     { x: x1, y: y1 },
-  ].every((p) => insidePolygon(p, SILHOUETTE))
+  ].every((p) => insidePolygon(p, FRONT))
 }
 
 /** How much two label boxes overlap, `gap` included (0 when they are apart). */
